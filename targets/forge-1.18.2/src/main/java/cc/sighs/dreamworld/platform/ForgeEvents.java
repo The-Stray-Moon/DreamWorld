@@ -168,7 +168,7 @@ public final class ForgeEvents {
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onDreamDamage(LivingHurtEvent event) {
-        if (DreamDamageRules.shouldCancel(event.getEntityLiving())) {
+        if (DreamDamageRules.shouldCancel(event.getEntityLiving(), event.getSource())) {
             event.setCanceled(true);
         }
     }

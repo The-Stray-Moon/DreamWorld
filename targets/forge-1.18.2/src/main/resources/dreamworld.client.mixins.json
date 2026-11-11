@@ -15,7 +15,8 @@
     "DreamSunMixin",
     "DreamWeatherMixin",
     "ModelBlockRendererMixin",
-    "MultiPlayerGameModeMixin"
+    "MultiPlayerGameModeMixin",
+    "LivingEntityRendererTintMixin"
   ],
   "injectors": {
     "defaultRequire": 1

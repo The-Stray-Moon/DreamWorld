@@ -14,7 +14,8 @@
     "DreamPoseMixin",
     "DreamFluidTintMixin",
     "DreamSunMixin",
-    "DreamLightmapMixin"
+    "DreamLightmapMixin",
+    "LivingEntityRendererTintMixin"
   ],
   "injectors": {
     "defaultRequire": 1

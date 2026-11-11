@@ -134,7 +134,7 @@ public final class NeoForgeEvents {
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onDreamDamage(LivingIncomingDamageEvent event) {
-        if (DreamDamageRules.shouldCancel(event.getEntity())) {
+        if (DreamDamageRules.shouldCancel(event.getEntity(), event.getSource())) {
             event.setCanceled(true);
         }
     }

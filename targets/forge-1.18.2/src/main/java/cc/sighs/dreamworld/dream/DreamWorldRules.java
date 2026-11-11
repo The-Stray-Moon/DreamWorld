@@ -8,6 +8,7 @@ import cc.sighs.dreamworld.item.DreamGraffitiItem;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.vehicle.Boat;
 import net.minecraft.world.item.BoatItem;
@@ -40,7 +41,10 @@ public final class DreamWorldRules {
         return isGraffiti(state) || holdsShovel(player);
     }
 
-    /** Only the dream alloy sword may hit a creature inside the dream layer. */
+    /**
+     * Only the dream alloy sword may hit a creature inside the dream layer. Reality creatures are
+     * reachable only while a dream alloy item anchors the player to reality.
+     */
     public static boolean mayAttack(Player player, Entity target) {
         if (!isDreaming(player)) {
             return true;
@@ -48,6 +52,9 @@ public final class DreamWorldRules {
         if (target instanceof DreamSpearEntity || target instanceof DreamClayEntity
                 || target instanceof Boat) {
             return true;
+        }
+        if (!isDreamTarget(target)) {
+            return holdsDreamAlloy(player);
         }
         return holdsSword(player);
     }
@@ -87,8 +94,26 @@ public final class DreamWorldRules {
                 && spear.dreamSide() != DreamClientState.isDreaming()) {
             return false;
         }
-        return holdsDreamAlloy(player) || target instanceof DreamSpearEntity
-                || target instanceof DreamClayEntity || target instanceof Boat;
+        if (!isDreaming(player)) {
+            return true;
+        }
+        if (target instanceof DreamSpearEntity || target instanceof DreamClayEntity
+                || target instanceof Boat) {
+            return true;
+        }
+        if (target instanceof LivingEntity && !isDreamTarget(target)) {
+            // Reality creatures cannot be interacted with from the dream layer.
+            return false;
+        }
+        return holdsDreamAlloy(player);
+    }
+
+    /** {@return whether the target belongs to the dream layer as far as this client knows} */
+    public static boolean isDreamTarget(Entity target) {
+        if (target instanceof Player other) {
+            return DreamClientState.isDreamer(other.getUUID());
+        }
+        return DreamClientState.dreamEntityIds().contains(target.getId());
     }
 
     private static boolean isGraffiti(BlockState state) {
@@ -101,7 +126,8 @@ public final class DreamWorldRules {
                 || player.getOffhandItem().getItem() instanceof BoatItem;
     }
 
-    private static boolean holdsDreamAlloy(Player player) {
+    /** {@return whether the player holds any dream alloy gear} */
+    public static boolean holdsDreamAlloy(Player player) {
         return isDreamAlloy(player.getMainHandItem()) || isDreamAlloy(player.getOffhandItem());
     }
 

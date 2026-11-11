@@ -7,7 +7,8 @@ import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * Renderer of the Blub: the custom blocky model with its own texture.
+ * Renderer of the Blub: the custom blocky model with its neutral base texture. The dye colour is a
+ * vertex tint applied by the living-renderer mixin.
  */
 public class BlubRenderer extends MobRenderer<BlubEntity, BlubModel> {
     private static final ResourceLocation TEXTURE =

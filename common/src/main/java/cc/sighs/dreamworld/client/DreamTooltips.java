@@ -30,7 +30,8 @@ public final class DreamTooltips {
         } else if (stack.is(DWObjects.DREAM_TEA.get())) {
             add(tooltip,
                     "tooltip.dreamworld.dream_tea.1",
-                    "tooltip.dreamworld.dream_tea.2");
+                    "tooltip.dreamworld.dream_tea.2",
+                    "tooltip.dreamworld.dream_tea.3");
         } else if (stack.is(DWObjects.DREAM_ALLOY.get())) {
             add(tooltip, "tooltip.dreamworld.dream_alloy.1");
         } else if (stack.is(DWObjects.DREAM_ALLOY_SWORD.get())) {

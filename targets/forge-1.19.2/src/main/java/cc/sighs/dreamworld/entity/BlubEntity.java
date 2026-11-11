@@ -1,27 +1,40 @@
 package cc.sighs.dreamworld.entity;
 
 import cc.sighs.dreamworld.DWObjects;
+import cc.sighs.dreamworld.dream.DreamEntities;
 import cc.sighs.dreamworld.dream.DreamManager;
+import java.util.UUID;
 import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
-import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.ai.goal.TemptGoal;
+import net.minecraft.world.entity.ai.goal.BreedGoal;
+import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.FollowParentGoal;
+import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
+import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
+import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.animal.Rabbit;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.item.DyeItem;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.common.ForgeMod;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * Blub, the jelly rabbit: the only creature found in the dream world. It cannot be attacked, it
@@ -29,8 +42,13 @@ import net.minecraftforge.common.ForgeMod;
  * rest.
  *
  * <p>It must only be created through its spawn egg or by the dream side code, there is no natural
- * spawn placement for it. Blubs are shared by all dreaming players of a level and are never sent to a
- * client that is not dreaming.</p>
+ * spawn placement for it. The blubs that {@code DreamMobs} spawns belong to the dream layer and are
+ * never sent to a client that is not dreaming; one created by a command or a spawn egg is an
+ * ordinary creature and is shown to everyone.</p>
+ *
+ * <p>A wild blub can be tamed with dream tea. A tamed blub follows its owner by default and travels
+ * with them across the dream mirror; an empty hand cycles its order between follow, idle and patrol,
+ * and a dye recolours it.</p>
  */
 public class BlubEntity extends Rabbit {
     /** Shortest delay between two dream clay drops. */
@@ -45,11 +63,22 @@ public class BlubEntity extends Rabbit {
     private static final int REST_TIME_MIN = 20 * 10;
     /** Longest time spent lying down. */
     private static final int REST_TIME_MAX = 20 * 25;
-    /** Radius in which a player holding dream tea counts as tempting. */
-    private static final double TEMPT_RADIUS = 8.0D;
+
+    private static final String TAG_DREAM_ONLY = "DreamOnly";
+    private static final String TAG_TAMED = "Tamed";
+    private static final String TAG_OWNER = "Owner";
+    private static final String TAG_STATE = "State";
+    private static final String TAG_PATROL_CENTER = "PatrolCenter";
+    private static final String TAG_COLOR = "Color";
 
     private static final EntityDataAccessor<Boolean> DATA_RESTING =
             SynchedEntityData.defineId(BlubEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Boolean> DATA_DREAM_ONLY =
+            SynchedEntityData.defineId(BlubEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Boolean> DATA_TAMED =
+            SynchedEntityData.defineId(BlubEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Byte> DATA_COLOR =
+            SynchedEntityData.defineId(BlubEntity.class, EntityDataSerializers.BYTE);
 
     private int clayDelay = -1;
     /** Ticks spent standing still since the last walk. */
@@ -62,11 +91,19 @@ public class BlubEntity extends Rabbit {
     private double lastX;
     private double lastZ;
     private boolean hasLastPos;
+    @Nullable
+    private UUID ownerId;
+    /** Order of a tamed blub; wild blubs ignore it. */
+    private BlubState state = BlubState.FOLLOW;
+    @Nullable
+    private BlockPos patrolCenter;
 
     public BlubEntity(EntityType<? extends BlubEntity> type, Level level) {
         super(type, level);
         // Dream blubs are the only dream creatures, they must not despawn on their own.
         setPersistenceRequired();
+        // 1.19.2 has no absolute step-height attribute; the addition is the equivalent.
+        this.maxUpStep = 1.0F;
     }
 
     /**
@@ -89,6 +126,9 @@ public class BlubEntity extends Rabbit {
     protected void defineSynchedData() {
         super.defineSynchedData();
         this.entityData.define(DATA_RESTING, false);
+        this.entityData.define(DATA_DREAM_ONLY, false);
+        this.entityData.define(DATA_TAMED, false);
+        this.entityData.define(DATA_COLOR, (byte) DyeColor.LIGHT_BLUE.getId());
     }
 
     /**
@@ -104,32 +144,23 @@ public class BlubEntity extends Rabbit {
     }
 
     /**
-     * Dream tea is the blub's wheat: holding it makes the blub follow the holder.
+     * Goals of a tamed companion.
      *
-     * <p>Registered ahead of the vanilla rabbit-food temptation, so tea wins while it is held, and
-     * ahead of the player-avoidance goal a rabbit normally has. Everything else the rabbit does -
-     * grazing, breeding, panicking - stays as it is.</p>
+     * <p>The vanilla rabbit goal set is deliberately not reused: its player-avoidance goal would
+     * make a pet flee its own owner, and its random stroll would ignore both the follow order and
+     * the patrol center. Breeding and its parent-following child behaviour are kept because they do
+     * not conflict with either order.</p>
      */
     @Override
     protected void registerGoals() {
-        super.registerGoals();
-        this.goalSelector.addGoal(2, new TemptGoal(this, 1.1D,
-                Ingredient.of(DWObjects.DREAM_TEA.get()), false));
-    }
-
-    /** {@return whether a player close enough to tempt it is holding dream tea} */
-    private boolean isTeaNearby() {
-        double reach = TEMPT_RADIUS * TEMPT_RADIUS;
-        for (Player player : level.players()) {
-            if (player.isSpectator() || player.distanceToSqr(this) > reach) {
-                continue;
-            }
-            if (player.getMainHandItem().is(DWObjects.DREAM_TEA.get())
-                    || player.getOffhandItem().is(DWObjects.DREAM_TEA.get())) {
-                return true;
-            }
-        }
-        return false;
+        this.goalSelector.addGoal(1, new FloatGoal(this));
+        this.goalSelector.addGoal(2, new BlubFollowOwnerGoal(this));
+        this.goalSelector.addGoal(3, new BreedGoal(this, 0.8D));
+        this.goalSelector.addGoal(4, new FollowParentGoal(this, 1.1D));
+        this.goalSelector.addGoal(5, new BlubPatrolGoal(this));
+        this.goalSelector.addGoal(6, new WaterAvoidingRandomStrollGoal(this, 0.6D));
+        this.goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 10.0F));
+        this.goalSelector.addGoal(8, new RandomLookAroundGoal(this));
     }
 
     /** {@return whether the blub is currently lying down} */
@@ -147,6 +178,165 @@ public class BlubEntity extends Rabbit {
      */
     public boolean isDown() {
         return isResting() || getPose() == Pose.SLEEPING;
+    }
+
+    /** {@return whether a tamed blub was told to stay} */
+    private boolean isIdle() {
+        return isTamed() && this.state == BlubState.IDLE;
+    }
+
+    /** {@return whether this blub belongs to the dream layer} */
+    public boolean isDreamOnly() {
+        return this.entityData.get(DATA_DREAM_ONLY);
+    }
+
+    /** Marks the blub as a creature of the dream layer; only those are hidden from awake players. */
+    public void setDreamOnly(boolean dreamOnly) {
+        this.entityData.set(DATA_DREAM_ONLY, dreamOnly);
+    }
+
+    /** {@return whether the blub has been tamed} */
+    public boolean isTamed() {
+        return this.entityData.get(DATA_TAMED);
+    }
+
+    public void setTamed(boolean tamed) {
+        this.entityData.set(DATA_TAMED, tamed);
+    }
+
+    /** {@return the UUID of the taming player, or {@code null} for a wild blub} */
+    @Nullable
+    public UUID getOwnerId() {
+        return this.ownerId;
+    }
+
+    /** {@return the online owner, or {@code null} when it is offline or no longer present} */
+    @Nullable
+    public Player getOwner() {
+        return this.ownerId == null ? null : level.getPlayerByUUID(this.ownerId);
+    }
+
+    /** {@return the level this blub stands in} */
+    public Level getWorld() {
+        return level;
+    }
+
+    /** {@return whether the player stands in the same level as this blub} */
+    public boolean isInSameLevelAs(Player player) {
+        return level == player.level;
+    }
+
+    /** {@return whether the player tamed this blub} */
+    public boolean isOwnedBy(Player player) {
+        return this.ownerId != null && player.getUUID().equals(this.ownerId);
+    }
+
+    /** {@return the current order; wild blubs always report {@link BlubState#FOLLOW}} */
+    public BlubState getState() {
+        return this.state;
+    }
+
+    /**
+     * Applies an order.
+     *
+     * <p>Stopping the navigation and the current motion is what makes a switch to idle visible
+     * immediately; the goals themselves are never removed, they simply stop matching. Entering
+     * patrol records the current position as the fixed center of the patrol area.</p>
+     */
+    public void setState(BlubState state) {
+        this.state = state;
+        if (state == BlubState.PATROL) {
+            this.patrolCenter = blockPosition();
+        }
+        if (state != BlubState.IDLE && isResting()) {
+            setResting(false);
+            this.stillTicks = 0;
+        }
+        if (!level.isClientSide) {
+            getNavigation().stop();
+            holdStill();
+        }
+    }
+
+    /** {@return the center of the patrol area, or {@code null} when none was recorded} */
+    @Nullable
+    public BlockPos getPatrolCenter() {
+        return this.patrolCenter;
+    }
+
+    /** {@return the current dye colour; light blue is the original texture} */
+    public DyeColor getColor() {
+        return DyeColor.byId(this.entityData.get(DATA_COLOR));
+    }
+
+    public void setColor(DyeColor color) {
+        this.entityData.set(DATA_COLOR, (byte) color.getId());
+    }
+
+    /**
+     * Tames a wild blub with dream tea, colours it with a dye, or cycles its order with an empty
+     * hand. Ownership is enforced server-side; the client only predicts the arm swing.
+     */
+    @Override
+    public InteractionResult mobInteract(Player player, InteractionHand hand) {
+        ItemStack stack = player.getItemInHand(hand);
+        if (stack.is(DWObjects.DREAM_TEA.get())) {
+            return tame(player, stack);
+        }
+        if (stack.getItem() instanceof DyeItem dyeItem) {
+            return recolor(player, stack, dyeItem.getDyeColor());
+        }
+        if (stack.isEmpty() && isTamed()) {
+            return cycleOrder(player);
+        }
+        return InteractionResult.PASS;
+    }
+
+    private InteractionResult tame(Player player, ItemStack stack) {
+        if (isTamed()) {
+            return InteractionResult.PASS;
+        }
+        if (!level.isClientSide) {
+            setTamed(true);
+            this.ownerId = player.getUUID();
+            setState(BlubState.FOLLOW);
+            if (!player.isCreative()) {
+                stack.shrink(1);
+            }
+            level.broadcastEntityEvent(this, (byte) 18);
+        }
+        return success();
+    }
+
+    private InteractionResult recolor(Player player, ItemStack stack, DyeColor color) {
+        if (getColor() == color) {
+            return InteractionResult.PASS;
+        }
+        if (!level.isClientSide) {
+            setColor(color);
+            if (!player.isCreative()) {
+                stack.shrink(1);
+            }
+        }
+        return success();
+    }
+
+    private InteractionResult cycleOrder(Player player) {
+        if (!level.isClientSide) {
+            if (!isOwnedBy(player)) {
+                return InteractionResult.PASS;
+            }
+            BlubState next = this.state.next();
+            setState(next);
+            if (player instanceof ServerPlayer serverPlayer) {
+                serverPlayer.displayClientMessage(Component.translatable(next.messageKey()), true);
+            }
+        }
+        return success();
+    }
+
+    private InteractionResult success() {
+        return InteractionResult.sidedSuccess(level.isClientSide);
     }
 
     private void setResting(boolean resting) {
@@ -192,7 +382,7 @@ public class BlubEntity extends Rabbit {
             // A resting blub still lays clay; only movement is off.
             holdStill();
             tickClay();
-            if (isResting() && (isTeaNearby() || --this.restTicks <= 0)) {
+            if (isResting() && --this.restTicks <= 0) {
                 setResting(false);
                 this.stillTicks = 0;
                 this.nextRestDelay = nextRestDelay();
@@ -242,16 +432,16 @@ public class BlubEntity extends Rabbit {
         super.jumpFromGround();
     }
 
-    /** A downed blub must not be shoved around by players or other mobs. */
+    /** A resting or idle blub must not be shoved around by players or other mobs. */
     @Override
     public boolean isPushable() {
-        return !isDown() && super.isPushable();
+        return !isDown() && !isIdle() && super.isPushable();
     }
 
     /** The other half of push immunity: a push is a velocity write, so it is refused here too. */
     @Override
     public void push(double x, double y, double z) {
-        if (isDown()) {
+        if (isDown() || isIdle()) {
             return;
         }
         super.push(x, y, z);
@@ -263,14 +453,14 @@ public class BlubEntity extends Rabbit {
         }
         if (--this.clayDelay <= 0) {
             if (level instanceof ServerLevel server) {
-                DreamClayEntity.spawnNear(server, position().add(0.0D, 0.4D, 0.0D), true);
+                DreamClayEntity.spawnNear(server, position().add(0.0D, 0.4D, 0.0D), isDreamOnly());
             }
             this.clayDelay = nextClayDelay();
         }
     }
 
     /**
-     * A downed blub runs no AI step at all.
+     * A downed blub runs no AI step at all, and an idle one stands its ground once it has landed.
      *
      * <p>{@code aiStep} is where the goals, the move control, the jump control, gravity and
      * {@code travel} all live - and the jump impulse is applied there, before {@code travel} ever
@@ -280,7 +470,7 @@ public class BlubEntity extends Rabbit {
      */
     @Override
     public void aiStep() {
-        if (isDown()) {
+        if (isDown() || (isIdle() && onGround)) {
             holdStill();
             return;
         }
@@ -297,12 +487,15 @@ public class BlubEntity extends Rabbit {
      *
      * <p>Idleness is measured on the position, not on the navigation state: the AI keeps trying to
      * path while the blub is held down, so a navigation check would end the rest immediately. A blub
-     * in the air never starts resting, because a skipped AI step also skips gravity.</p>
+     * in the air never starts resting, because a skipped AI step also skips gravity. A tamed blub
+     * only naps on the idle order; a follower or patroller stays on its feet.</p>
      */
     private void tickRest(boolean moved) {
-        // A blub being tempted keeps standing: lying down mid-approach would stall the very goal the
-        // tea is supposed to drive.
-        if (moved || !isOnGround() || isTeaNearby()) {
+        if (moved || !onGround) {
+            this.stillTicks = 0;
+            return;
+        }
+        if (isTamed() && this.state != BlubState.IDLE) {
             this.stillTicks = 0;
             return;
         }
@@ -327,7 +520,17 @@ public class BlubEntity extends Rabbit {
 
     @Override
     public Rabbit getBreedOffspring(ServerLevel level, AgeableMob otherParent) {
-        return DWObjects.BLUB.get().create(level);
+        BlubEntity child = DWObjects.BLUB.get().create(level);
+        if (child == null) {
+            return null;
+        }
+        child.setColor(getColor());
+        // A child of a dream blub belongs to the dream layer too, or it would leak into reality.
+        if (isDreamOnly()) {
+            child.setDreamOnly(true);
+            DreamEntities.setDreamOnly(child, true);
+        }
+        return child;
     }
 
     @Override
@@ -335,15 +538,52 @@ public class BlubEntity extends Rabbit {
         return true;
     }
 
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        setDreamOnly(tag.getBoolean(TAG_DREAM_ONLY));
+        setTamed(tag.getBoolean(TAG_TAMED));
+        this.ownerId = parseUuid(tag.getString(TAG_OWNER));
+        this.state = BlubState.byName(tag.getString(TAG_STATE));
+        this.patrolCenter = tag.contains(TAG_PATROL_CENTER)
+                ? BlockPos.of(tag.getLong(TAG_PATROL_CENTER)) : null;
+        setColor(tag.contains(TAG_COLOR) ? DyeColor.byId(tag.getByte(TAG_COLOR)) : DyeColor.LIGHT_BLUE);
+    }
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.putBoolean(TAG_DREAM_ONLY, isDreamOnly());
+        tag.putBoolean(TAG_TAMED, isTamed());
+        tag.putString(TAG_OWNER, this.ownerId == null ? "" : this.ownerId.toString());
+        tag.putString(TAG_STATE, this.state.name());
+        if (this.patrolCenter != null) {
+            tag.putLong(TAG_PATROL_CENTER, this.patrolCenter.asLong());
+        }
+        tag.putByte(TAG_COLOR, (byte) getColor().getId());
+    }
+
+    @Nullable
+    private static UUID parseUuid(String value) {
+        if (value.isEmpty()) {
+            return null;
+        }
+        try {
+            return UUID.fromString(value);
+        } catch (IllegalArgumentException exception) {
+            return null;
+        }
+    }
+
     /**
-     * Server-side tracking gate. The chunk map asks every entity whether it may be sent to a
-     * player, so a blub only ever reaches the clients of dreaming players. Returning false also
-     * takes the blub out of the tracking set of a player who just woke up, which is what sends
-     * them the removal packet.
+     * Server-side tracking gate. Only a blub that belongs to the dream layer is restricted to
+     * dreaming players; a summoned one is an ordinary creature and reaches every client. Returning
+     * false also takes a dream blub out of the tracking set of a player who just woke up, which is
+     * what sends them the removal packet.
      */
     @Override
     public boolean broadcastToPlayer(ServerPlayer player) {
-        return DreamManager.isDreaming(player);
+        return !isDreamOnly() || DreamManager.isDreaming(player);
     }
 
     @Override

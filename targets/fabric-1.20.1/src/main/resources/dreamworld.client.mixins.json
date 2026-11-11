@@ -16,7 +16,8 @@
     "DreamLightmapMixin",
     "MouseHandlerMixin",
     "KeyboardHandlerMixin",
-    "LivingEntityRendererMixin"
+    "LivingEntityRendererMixin",
+    "LivingEntityRendererTintMixin"
   ],
   "injectors": {
     "defaultRequire": 1

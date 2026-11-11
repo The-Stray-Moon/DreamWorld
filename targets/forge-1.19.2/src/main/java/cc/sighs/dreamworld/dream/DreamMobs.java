@@ -58,6 +58,7 @@ public final class DreamMobs {
         // spawn ticks.
         boolean spawnTick = tick % SPAWN_INTERVAL_TICKS == 0;
         for (ServerLevel level : server.getAllLevels()) {
+            BlubCompanions.syncLayers(level);
             boolean hasDreamer = false;
             for (ServerPlayer player : level.players()) {
                 if (!DreamManager.isDreaming(player)) {
@@ -82,18 +83,25 @@ public final class DreamMobs {
     /**
      * Re-runs the player tracking of the level for a single player.
      *
-     * <p>{@link BlubEntity#broadcastToPlayer} keeps blubs out of the tracking set of a
+     * <p>{@link BlubEntity#broadcastToPlayer} keeps dream blubs out of the tracking set of a
      * non-dreaming player, but the tracking loop only revisits an entity when it or the player
      * moves to another section. A dream change therefore has to re-evaluate the set right away:
-     * entering the dream sends the blubs nearby, waking removes them again.</p>
+     * entering the dream sends the dream blubs nearby, waking removes them again.</p>
      */
     public static void refreshTracking(ServerPlayer player) {
         DreamPlatform.get().refreshEntityTracking(player);
     }
 
     private static void topUp(ServerLevel level, ServerPlayer player) {
-        int nearby = level.getEntitiesOfClass(BlubEntity.class,
-                player.getBoundingBox().inflate(BLUB_RADIUS)).size();
+        int nearby = 0;
+        for (BlubEntity blub : level.getEntitiesOfClass(BlubEntity.class,
+                player.getBoundingBox().inflate(BLUB_RADIUS))) {
+            // A blub summoned into reality is hidden in the dream and must not suppress the
+            // dream population.
+            if (DreamEntities.isDreamOnly(blub)) {
+                nearby++;
+            }
+        }
         if (nearby < BLUBS_NEARBY) {
             spawnBlub(level, player);
         }
@@ -114,6 +122,7 @@ public final class DreamMobs {
             }
             blub.moveTo(pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D,
                     level.random.nextFloat() * 360.0F, 0.0F);
+            blub.setDreamOnly(true);
             DreamEntities.setDreamOnly(blub, true);
             if (level.addFreshEntity(blub)) {
                 DreamEntities.syncAll(level);
@@ -165,7 +174,7 @@ public final class DreamMobs {
         return floor.isFaceSturdy(level, below, Direction.UP);
     }
 
-    /** Removes the blubs of the level right away when nobody dreams in it any more. */
+    /** Removes the dream blubs of the level right away when nobody dreams in it any more. */
     public static void discardIfNoDreamers(ServerLevel level) {
         for (ServerPlayer player : level.players()) {
             if (DreamManager.isDreaming(player)) {
@@ -176,16 +185,18 @@ public final class DreamMobs {
     }
 
     /**
-     * Removes blubs no dreaming player is near.
+     * Removes dream blubs no dreaming player is near.
      *
-     * <p>Only dreamers keep a blub alive: an awake player standing next to one is looking at
-     * something that is not part of their world, so their presence must not hold it in place.</p>
+     * <p>Only dreamers keep a dream blub alive: an awake player standing next to one is looking at
+     * something that is not part of their world, so their presence must not hold it in place. A
+     * blub summoned into reality is an ordinary creature and is left alone.</p>
      */
     private static void discardFarFromPlayers(ServerLevel level) {
         List<BlubEntity> stray = new ArrayList<>();
         double radiusSqr = (double) BLUB_DESPAWN_RADIUS * BLUB_DESPAWN_RADIUS;
         for (Entity entity : level.getAllEntities()) {
-            if (!(entity instanceof BlubEntity blub)) {
+            if (!(entity instanceof BlubEntity blub) || !DreamEntities.isDreamOnly(blub)
+                    || blub.isTamed()) {
                 continue;
             }
             if (!hasDreamerNear(level, blub, radiusSqr)) {
@@ -204,11 +215,12 @@ public final class DreamMobs {
         return false;
     }
 
-    /** Drops every dream blub of the level; the list is copied so removal cannot break iteration. */
+    /** Drops every dream blub of the level; summoned blubs stay. */
     private static void discardBlubs(ServerLevel level) {
         List<BlubEntity> blubs = new ArrayList<>();
         for (Entity entity : level.getAllEntities()) {
-            if (entity instanceof BlubEntity blub) {
+            if (entity instanceof BlubEntity blub && DreamEntities.isDreamOnly(blub)
+                    && !blub.isTamed()) {
                 blubs.add(blub);
             }
         }

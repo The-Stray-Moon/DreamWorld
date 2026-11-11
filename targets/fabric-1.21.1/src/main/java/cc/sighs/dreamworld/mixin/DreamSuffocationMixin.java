@@ -1,6 +1,7 @@
 package cc.sighs.dreamworld.mixin;
 
 import cc.sighs.dreamworld.dream.DreamManager;
+import cc.sighs.dreamworld.dream.DreamWorldRules;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import org.spongepowered.asm.mixin.Mixin;
@@ -28,7 +29,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class DreamSuffocationMixin {
     @Inject(method = "isInWall", at = @At("HEAD"), cancellable = true)
     private void dreamworld$noSuffocationInDream(CallbackInfoReturnable<Boolean> cir) {
-        if ((Object) this instanceof ServerPlayer player && DreamManager.isDreaming(player)) {
+        if ((Object) this instanceof ServerPlayer player && DreamManager.isDreaming(player)
+                && !DreamWorldRules.holdsDreamAlloy(player)) {
             cir.setReturnValue(false);
         }
     }

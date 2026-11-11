@@ -9,10 +9,8 @@ import java.util.WeakHashMap;
 import net.minecraft.resources.Identifier;
 
 /**
- * Renderer of the Blub: the custom blocky model with its own texture.
- *
- * <p>26.1 renderers are split into state extraction and submission, so the resting flag and the
- * entity tick count travel through {@link BlubRenderState}.</p>
+ * Renderer of the Blub: the custom blocky model with its neutral base texture. The dye colour is a
+ * vertex tint applied by the living-renderer mixin; 26.1 carries it through {@link BlubRenderState}.
  */
 public class BlubRenderer extends MobRenderer<BlubEntity, BlubRenderState, BlubModel> {
     private final Map<BlubEntity, BlubAnimationClips> clips = new WeakHashMap<>();
@@ -34,6 +32,7 @@ public class BlubRenderer extends MobRenderer<BlubEntity, BlubRenderState, BlubM
         super.extractRenderState(blub, state, partialTicks);
         state.resting = blub.isDown();
         state.tickCount = blub.tickCount;
+        state.colorId = blub.getColor().getId();
         state.clips = this.clips.computeIfAbsent(blub, ignored -> new BlubAnimationClips());
     }
 

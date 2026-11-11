@@ -11,7 +11,8 @@
     "ModelBlockRendererTintMixin",
     "DreamFluidTintMixin",
     "DreamSunMixin",
-    "DreamAttributeMixin"
+    "DreamAttributeMixin",
+    "LivingEntityRendererTintMixin"
   ],
   "injectors": {
     "defaultRequire": 1

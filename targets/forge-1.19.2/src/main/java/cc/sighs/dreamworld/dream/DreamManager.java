@@ -58,6 +58,7 @@ public final class DreamManager {
     /** Low-level flag write; callers normally use {@link #enterDream} / {@link #wakeUp}. */
     public static void setDreaming(ServerPlayer player, boolean dreaming) {
         tag(player).putBoolean(DREAMING, dreaming);
+        BlubCompanions.syncOwnerLayer((ServerLevel) player.getLevel(), player, dreaming);
         pushDreamState(player);
         // Dream rabbits are filtered out of the tracking set of non-dreaming players, so the set
         // has to be re-evaluated here to send or remove them right away.
@@ -123,6 +124,7 @@ public final class DreamManager {
             // the client draws it inside the ground.
             settleOutOfTerrain(player);
         }
+        BlubCompanions.teleportOwnedToOwner((ServerLevel) player.getLevel(), player);
         DreamPatchSync.sendAround(player);
         DreamEntities.sync(player);
         DreamEntities.refreshVisibility(player);
@@ -143,6 +145,7 @@ public final class DreamManager {
         if (destination != null) {
             teleport(player, destination.level, destination.pos());
         }
+        BlubCompanions.teleportOwnedToOwner((ServerLevel) player.getLevel(), player);
     }
 
     /**

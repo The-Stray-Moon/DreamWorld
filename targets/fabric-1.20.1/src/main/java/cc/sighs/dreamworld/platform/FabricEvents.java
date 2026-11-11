@@ -85,7 +85,7 @@ public final class FabricEvents {
         if (DreamToolEvents.onIncomingDamage(entity, source, amount)) {
             return false;
         }
-        return !DreamDamageRules.shouldCancel(entity);
+        return !DreamDamageRules.shouldCancel(entity, source);
     }
 
     /** Keeps the shared dream-flag lookup out of this adapter's imports. */
