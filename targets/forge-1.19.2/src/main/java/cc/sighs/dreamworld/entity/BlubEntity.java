@@ -6,6 +6,7 @@ import cc.sighs.dreamworld.dream.DreamManager;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Registry;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -18,8 +19,11 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AgeableMob;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.goal.BreedGoal;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
@@ -70,6 +74,11 @@ public class BlubEntity extends Rabbit {
     private static final String TAG_STATE = "State";
     private static final String TAG_PATROL_CENTER = "PatrolCenter";
     private static final String TAG_COLOR = "Color";
+    private static final String TAG_STORED_MOB = "StoredMob";
+    private static final String TAG_STORED_MOB_TYPE = "StoredMobType";
+    private static final String TAG_STORED_MOB_SCALE = "StoredMobScale";
+    /** Size of a baby relative to an adult. */
+    private static final float BABY_SCALE = 0.5F;
 
     private static final EntityDataAccessor<Boolean> DATA_RESTING =
             SynchedEntityData.defineId(BlubEntity.class, EntityDataSerializers.BOOLEAN);
@@ -79,6 +88,10 @@ public class BlubEntity extends Rabbit {
             SynchedEntityData.defineId(BlubEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Byte> DATA_COLOR =
             SynchedEntityData.defineId(BlubEntity.class, EntityDataSerializers.BYTE);
+    private static final EntityDataAccessor<Boolean> DATA_STORED =
+            SynchedEntityData.defineId(BlubEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Float> DATA_SCALE =
+            SynchedEntityData.defineId(BlubEntity.class, EntityDataSerializers.FLOAT);
 
     private int clayDelay = -1;
     /** Ticks spent standing still since the last walk. */
@@ -97,11 +110,22 @@ public class BlubEntity extends Rabbit {
     private BlubState state = BlubState.FOLLOW;
     @Nullable
     private BlockPos patrolCenter;
+    /** Save data of the sleeping creature currently held, or {@code null}. */
+    @Nullable
+    private CompoundTag storedMob;
+    /** Registry id of {@link #storedMob}. */
+    @Nullable
+    private String storedMobType;
+    /** Adult body scale that fits the stored creature, one size larger. */
+    private float storedMobScale = 1.0F;
+    /** Previous baby flag, used to rescale when the child grows up. */
+    private boolean wasBaby;
 
     public BlubEntity(EntityType<? extends BlubEntity> type, Level level) {
         super(type, level);
         // Dream blubs are the only dream creatures, they must not despawn on their own.
         setPersistenceRequired();
+        this.wasBaby = isBaby();
         // 1.19.2 has no absolute step-height attribute; the addition is the equivalent.
         this.maxUpStep = 1.0F;
     }
@@ -112,7 +136,8 @@ public class BlubEntity extends Rabbit {
      * <p>The hop is what the model and its clips were drawn for, so the vanilla blub jump control
      * stays. What it cannot do on its own is climb a one-block step reliably - the hop is only a
      * fraction of a block while strolling - so the step height is raised instead, and the body simply
-     * walks up a block the way a horse or a player with tall boots does.</p>
+     * walks up a block the way a horse or a player with tall boots does. The scale attribute is the
+     * shared size of the body, its hitbox and its rendered model.</p>
      */
     public static AttributeSupplier dreamAttributes() {
         return Rabbit.createAttributes()
@@ -129,6 +154,8 @@ public class BlubEntity extends Rabbit {
         this.entityData.define(DATA_DREAM_ONLY, false);
         this.entityData.define(DATA_TAMED, false);
         this.entityData.define(DATA_COLOR, (byte) DyeColor.LIGHT_BLUE.getId());
+        this.entityData.define(DATA_STORED, false);
+        this.entityData.define(DATA_SCALE, 1.0F);
     }
 
     /**
@@ -154,8 +181,9 @@ public class BlubEntity extends Rabbit {
     @Override
     protected void registerGoals() {
         this.goalSelector.addGoal(1, new FloatGoal(this));
-        this.goalSelector.addGoal(2, new BlubFollowOwnerGoal(this));
-        this.goalSelector.addGoal(3, new BreedGoal(this, 0.8D));
+        this.goalSelector.addGoal(2, new BreedGoal(this, 0.8D));
+        this.goalSelector.addGoal(3, new BlubTeaGoal(this));
+        this.goalSelector.addGoal(4, new BlubFollowOwnerGoal(this));
         this.goalSelector.addGoal(4, new FollowParentGoal(this, 1.1D));
         this.goalSelector.addGoal(5, new BlubPatrolGoal(this));
         this.goalSelector.addGoal(6, new WaterAvoidingRandomStrollGoal(this, 0.6D));
@@ -273,6 +301,132 @@ public class BlubEntity extends Rabbit {
         this.entityData.set(DATA_COLOR, (byte) color.getId());
     }
 
+    /** {@return whether a swallowed creature is currently held} */
+    public boolean hasStoredMob() {
+        return this.entityData.get(DATA_STORED);
+    }
+
+    /** {@return the current body scale, including baby and swallowed-creature size} */
+    public float getModelScale() {
+        return this.entityData.get(DATA_SCALE);
+    }
+
+    /**
+     * Swallows a sleeping creature.
+     *
+     * <p>Only a tamed adult that is not already carrying something can take a creature, and only
+     * from its own layer: a real blub must not pull a dream copy out of the mirror. The creature is
+     * removed from the world without loot or experience and kept as save data until released.</p>
+     */
+    public boolean swallow(Mob target) {
+        if (level.isClientSide || isBaby() || this.storedMob != null
+                || !target.isAlive()
+                || (!target.isSleeping() && target.getPose() != Pose.SLEEPING)
+                || DreamEntities.isDreamOnly(target) != isDreamOnly()) {
+            return false;
+        }
+        this.storedMob = target.saveWithoutId(new CompoundTag());
+        this.storedMobType = Registry.ENTITY_TYPE.getKey(target.getType()).toString();
+        this.storedMobScale = storedMobScaleFor(target);
+        target.discard();
+        this.entityData.set(DATA_STORED, true);
+        updateScale();
+        return true;
+    }
+
+    /**
+     * Releases the held creature next to the blub.
+     *
+     * <p>Only the owner may do this, and a child cannot release its inherited creature until it has
+     * grown up.</p>
+     */
+    public boolean releaseStored(Player player) {
+        if (level.isClientSide || isBaby() || !isOwnedBy(player)
+                || this.storedMob == null || this.storedMobType == null) {
+            return false;
+        }
+        Entity entity = createStoredMob();
+        if (entity == null) {
+            return false;
+        }
+        BlockPos pos = releasePos();
+        entity.moveTo(pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D, getYRot(), 0.0F);
+        DreamEntities.setDreamOnly(entity, isDreamOnly());
+        if (!level.addFreshEntity(entity)) {
+            entity.discard();
+            return false;
+        }
+        this.storedMob = null;
+        this.storedMobType = null;
+        this.storedMobScale = 1.0F;
+        this.entityData.set(DATA_STORED, false);
+        updateScale();
+        return true;
+    }
+
+    @Nullable
+    private Entity createStoredMob() {
+        if (this.storedMob == null || this.storedMobType == null) {
+            return null;
+        }
+        EntityType<?> type = EntityType.byString(this.storedMobType).orElse(null);
+        if (type == null) {
+            return null;
+        }
+        Entity entity = type.create(level);
+        if (entity == null) {
+            return null;
+        }
+        entity.load(this.storedMob);
+        return entity;
+    }
+
+    /** Adult scale that makes the body one size larger than the swallowed creature. */
+    private float storedMobScaleFor(Mob target) {
+        float baseWidth = Math.max(0.1F, getDimensions(Pose.STANDING).width);
+        float baseHeight = Math.max(0.1F, getDimensions(Pose.STANDING).height);
+        float scale = Math.max(1.0F, Math.max(
+                target.getDimensions(Pose.STANDING).width / baseWidth,
+                target.getDimensions(Pose.STANDING).height / baseHeight) * 1.15F);
+        return scale;
+    }
+
+    private BlockPos releasePos() {
+        for (int attempt = 0; attempt < 12; attempt++) {
+            BlockPos pos = blockPosition().offset(random.nextInt(5) - 2, 0, random.nextInt(5) - 2);
+            if (isFree(pos) && isFree(pos.above())) {
+                return pos;
+            }
+        }
+        return blockPosition();
+    }
+
+    private boolean isFree(BlockPos pos) {
+        return level.getBlockState(pos).getCollisionShape(level, pos).isEmpty();
+    }
+
+    /** Recomputes the shared size from baby age and the swallowed creature. */
+    private void updateScale() {
+        float scale = (isBaby() ? BABY_SCALE : 1.0F)
+                * (this.storedMob != null ? this.storedMobScale : 1.0F);
+        this.entityData.set(DATA_SCALE, scale);
+        refreshDimensions();
+    }
+
+    @Override
+    public EntityDimensions getDimensions(Pose pose) {
+        float scale = this.entityData == null ? 1.0F : this.entityData.get(DATA_SCALE);
+        return super.getDimensions(pose).scale(scale);
+    }
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (DATA_SCALE.equals(key)) {
+            refreshDimensions();
+        }
+    }
+
     /**
      * Tames a wild blub with dream tea, colours it with a dye, or cycles its order with an empty
      * hand. Ownership is enforced server-side; the client only predicts the arm swing.
@@ -281,7 +435,7 @@ public class BlubEntity extends Rabbit {
     public InteractionResult mobInteract(Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         if (stack.is(DWObjects.DREAM_TEA.get())) {
-            return tame(player, stack);
+            return isTamed() ? feedTea(player, stack) : tame(player, stack);
         }
         if (stack.getItem() instanceof DyeItem dyeItem) {
             return recolor(player, stack, dyeItem.getDyeColor());
@@ -300,6 +454,21 @@ public class BlubEntity extends Rabbit {
             setTamed(true);
             this.ownerId = player.getUUID();
             setState(BlubState.FOLLOW);
+            if (!player.isCreative()) {
+                stack.shrink(1);
+            }
+            level.broadcastEntityEvent(this, (byte) 18);
+        }
+        return success();
+    }
+
+    /** Dream tea is also the breeding food of a tamed blub. */
+    private InteractionResult feedTea(Player player, ItemStack stack) {
+        if (isBaby() || isInLove()) {
+            return InteractionResult.PASS;
+        }
+        if (!level.isClientSide) {
+            setInLove(player);
             if (!player.isCreative()) {
                 stack.shrink(1);
             }
@@ -378,11 +547,15 @@ public class BlubEntity extends Rabbit {
         if (level.isClientSide) {
             return;
         }
+        if (this.wasBaby != isBaby()) {
+            this.wasBaby = isBaby();
+            updateScale();
+        }
         if (isDown()) {
             // A resting blub still lays clay; only movement is off.
             holdStill();
             tickClay();
-            if (isResting() && --this.restTicks <= 0) {
+            if (isResting() && (BlubTeaGoal.findHolder(this) != null || --this.restTicks <= 0)) {
                 setResting(false);
                 this.stillTicks = 0;
                 this.nextRestDelay = nextRestDelay();
@@ -530,6 +703,24 @@ public class BlubEntity extends Rabbit {
             child.setDreamOnly(true);
             DreamEntities.setDreamOnly(child, true);
         }
+        if (isTamed() && this.ownerId != null) {
+            child.setTamed(true);
+            child.ownerId = this.ownerId;
+            child.state = BlubState.FOLLOW;
+        }
+        if (otherParent instanceof BlubEntity other
+                && hasStoredMob() && other.hasStoredMob()
+                && this.storedMob != null
+                && this.storedMobType != null
+                && this.storedMobType.equals(other.storedMobType)) {
+            // Both parents carry the same kind of sleeping creature: the child inherits one.
+            child.storedMob = this.storedMob.copy();
+            child.storedMobType = this.storedMobType;
+            child.storedMobScale = Math.max(this.storedMobScale, other.storedMobScale);
+            child.entityData.set(DATA_STORED, true);
+        }
+        child.setBaby(true);
+        child.updateScale();
         return child;
     }
 
@@ -548,6 +739,13 @@ public class BlubEntity extends Rabbit {
         this.patrolCenter = tag.contains(TAG_PATROL_CENTER)
                 ? BlockPos.of(tag.getLong(TAG_PATROL_CENTER)) : null;
         setColor(tag.contains(TAG_COLOR) ? DyeColor.byId(tag.getByte(TAG_COLOR)) : DyeColor.LIGHT_BLUE);
+        this.storedMob = tag.contains(TAG_STORED_MOB) ? tag.getCompound(TAG_STORED_MOB).copy() : null;
+        this.storedMobType = tag.contains(TAG_STORED_MOB_TYPE)
+                ? tag.getString(TAG_STORED_MOB_TYPE) : null;
+        this.storedMobScale = tag.contains(TAG_STORED_MOB_SCALE)
+                ? tag.getFloat(TAG_STORED_MOB_SCALE) : 1.0F;
+        this.entityData.set(DATA_STORED, this.storedMob != null);
+        updateScale();
     }
 
     @Override
@@ -561,6 +759,13 @@ public class BlubEntity extends Rabbit {
             tag.putLong(TAG_PATROL_CENTER, this.patrolCenter.asLong());
         }
         tag.putByte(TAG_COLOR, (byte) getColor().getId());
+        if (this.storedMob != null) {
+            tag.put(TAG_STORED_MOB, this.storedMob.copy());
+        }
+        if (this.storedMobType != null) {
+            tag.putString(TAG_STORED_MOB_TYPE, this.storedMobType);
+        }
+        tag.putFloat(TAG_STORED_MOB_SCALE, this.storedMobScale);
     }
 
     @Nullable

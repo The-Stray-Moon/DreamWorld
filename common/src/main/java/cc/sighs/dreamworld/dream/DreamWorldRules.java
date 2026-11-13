@@ -105,7 +105,7 @@ public final class DreamWorldRules {
             // Reality creatures cannot be interacted with from the dream layer.
             return false;
         }
-        return holdsDreamAlloy(player);
+        return target instanceof cc.sighs.dreamworld.entity.BlubEntity || holdsDreamAlloy(player);
     }
 
     /** {@return whether the target belongs to the dream layer as far as this client knows} */

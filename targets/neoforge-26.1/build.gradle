@@ -51,6 +51,7 @@ tasks.register('prepareCommonSources', Sync) {
         // package, and rewrote the entity, NBT, saved-data and rendering APIs; every
         // listed file has a confirmed difference and is reimplemented under this
         // target's src/main/java.
+        exclude 'cc/sighs/dreamworld/client/BlubHueTexture.java'
         exclude 'cc/sighs/dreamworld/block/DreamGraffitiBlock.java'
         exclude 'cc/sighs/dreamworld/block/DreamGraffitiBlockEntity.java'
         exclude 'cc/sighs/dreamworld/boat/DreamBoatGate.java'

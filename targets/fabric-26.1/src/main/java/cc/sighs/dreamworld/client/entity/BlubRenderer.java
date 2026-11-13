@@ -6,11 +6,13 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import java.util.Map;
 import java.util.WeakHashMap;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.resources.Identifier;
 
 /**
- * Renderer of the Blub: the custom blocky model with its neutral base texture. The dye colour is a
- * vertex tint applied by the living-renderer mixin; 26.1 carries it through {@link BlubRenderState}.
+ * Renderer of the Blub: the custom blocky model with its original texture. Non-default dye colours
+ * use a runtime hue-rotated texture; 26.1 carries the dye through {@link BlubRenderState}.
  */
 public class BlubRenderer extends MobRenderer<BlubEntity, BlubRenderState, BlubModel> {
     private final Map<BlubEntity, BlubAnimationClips> clips = new WeakHashMap<>();
@@ -31,13 +33,25 @@ public class BlubRenderer extends MobRenderer<BlubEntity, BlubRenderState, BlubM
     public void extractRenderState(BlubEntity blub, BlubRenderState state, float partialTicks) {
         super.extractRenderState(blub, state, partialTicks);
         state.resting = blub.isDown();
+        state.storing = blub.hasStoredMob();
         state.tickCount = blub.tickCount;
         state.colorId = blub.getColor().getId();
         state.clips = this.clips.computeIfAbsent(blub, ignored -> new BlubAnimationClips());
     }
 
     @Override
+    protected RenderType getRenderType(BlubRenderState state, boolean bodyVisible,
+            boolean translucent, boolean glowing) {
+        if (!state.storing) {
+            return super.getRenderType(state, bodyVisible, translucent, glowing);
+        }
+        return glowing ? RenderTypes.outline(getTextureLocation(state))
+                : RenderTypes.entityTranslucent(getTextureLocation(state));
+    }
+
+    @Override
     public Identifier getTextureLocation(BlubRenderState state) {
-        return TEXTURE;
+        return cc.sighs.dreamworld.client.BlubHueTexture.location(
+                net.minecraft.world.item.DyeColor.byId(state.colorId), TEXTURE);
     }
 }

@@ -2,64 +2,111 @@ package cc.sighs.dreamworld.client;
 
 import net.minecraft.world.item.DyeColor;
 
-/**
- * Vertex tint of a Blub's model for each dye colour.
- *
- * <p>The base texture is a neutral grey, so the tint is the colour the body is multiplied by. Light
- * blue is the original colour and keeps its own pale value instead of the darker light-blue dye
- * pigment.</p>
- */
+/** Hue-rotation and achromatic adjustments for the Blub's original texture. */
 public final class BlubTint {
+    private static final int[] PIGMENTS = {
+        0xF9FFFE, 0xF9801D, 0xC74EBD, 0x81DDEE,
+        0xFED83D, 0x80C71F, 0xF38BAA, 0x474F52,
+        0x9D9D97, 0x169C9C, 0x8932B8, 0x3C44AA,
+        0x835432, 0x5E7C16, 0xB02E26, 0x1D1D21
+    };
+    private static final float SOURCE_HUE = hue(129.0F / 255, 221.0F / 255, 238.0F / 255);
+
     private BlubTint() {
     }
 
-    /** {@return the red, green and blue tint of one dye colour, each in {@code [0, 1]}} */
-    public static float[] floats(DyeColor color) {
-        return switch (color) {
-            case WHITE -> rgb(1.0F, 1.0F, 1.0F);
-            case ORANGE -> rgb(0.976F, 0.502F, 0.114F);
-            case MAGENTA -> rgb(0.780F, 0.306F, 0.741F);
-            case LIGHT_BLUE -> rgb(0.506F, 0.867F, 0.933F);
-            case YELLOW -> rgb(0.996F, 0.847F, 0.239F);
-            case LIME -> rgb(0.502F, 0.780F, 0.122F);
-            case PINK -> rgb(0.953F, 0.545F, 0.667F);
-            case GRAY -> rgb(0.278F, 0.310F, 0.322F);
-            case LIGHT_GRAY -> rgb(0.616F, 0.616F, 0.592F);
-            case CYAN -> rgb(0.086F, 0.612F, 0.612F);
-            case PURPLE -> rgb(0.537F, 0.196F, 0.722F);
-            case BLUE -> rgb(0.235F, 0.267F, 0.667F);
-            case BROWN -> rgb(0.514F, 0.329F, 0.196F);
-            case GREEN -> rgb(0.369F, 0.486F, 0.086F);
-            case RED -> rgb(0.690F, 0.180F, 0.149F);
-            case BLACK -> rgb(0.114F, 0.114F, 0.129F);
+    public static int rotateArgb(int pixel, DyeColor dye) {
+        return rotateArgb(pixel, dye.getId());
+    }
+
+    public static int rotateArgb(int pixel, int dye) {
+        if (dye == 3 || (pixel >>> 24) == 0) {
+            return pixel;
+        }
+        float red = ((pixel >>> 16) & 255) / 255.0F;
+        float green = ((pixel >>> 8) & 255) / 255.0F;
+        float blue = (pixel & 255) / 255.0F;
+        float max = Math.max(red, Math.max(green, blue));
+        float min = Math.min(red, Math.min(green, blue));
+        float saturation = max == 0 ? 0 : (max - min) / max;
+        float value = max;
+        float hue = hue(red, green, blue);
+        int pigment = PIGMENTS[dye];
+        float targetHue = hue(((pigment >>> 16) & 255) / 255.0F,
+                ((pigment >>> 8) & 255) / 255.0F, (pigment & 255) / 255.0F);
+        switch (dye) {
+            case 0 -> saturation = 0;
+            case 8 -> {
+                saturation = 0;
+                value *= 0.75F;
+            }
+            case 7 -> {
+                saturation = 0;
+                value *= 0.45F;
+            }
+            case 15 -> {
+                saturation = 0;
+                value *= 0.18F;
+            }
+            default -> hue = (hue + targetHue - SOURCE_HUE + 1.0F) % 1.0F;
+        }
+        return (pixel & 0xFF000000) | hsv(hue, saturation, value);
+    }
+
+    public static int rotateAbgr(int pixel, DyeColor dye) {
+        return rotateAbgr(pixel, dye.getId());
+    }
+
+    public static int rotateAbgr(int pixel, int dye) {
+        return swapRedBlue(rotateArgb(swapRedBlue(pixel), dye));
+    }
+
+    private static int swapRedBlue(int pixel) {
+        return (pixel & 0xFF00FF00) | ((pixel & 255) << 16) | ((pixel >>> 16) & 255);
+    }
+
+    private static float hue(float red, float green, float blue) {
+        float max = Math.max(red, Math.max(green, blue));
+        float delta = max - Math.min(red, Math.min(green, blue));
+        if (delta == 0) {
+            return 0;
+        }
+        float sector = max == red ? (green - blue) / delta
+                : max == green ? (blue - red) / delta + 2 : (red - green) / delta + 4;
+        return (sector / 6 + 1) % 1;
+    }
+
+    private static int hsv(float hue, float saturation, float value) {
+        float sector = hue * 6;
+        int index = (int) sector;
+        float fraction = sector - index;
+        float p = value * (1 - saturation);
+        float q = value * (1 - saturation * fraction);
+        float t = value * (1 - saturation * (1 - fraction));
+        return switch (index % 6) {
+            case 0 -> rgb(value, t, p);
+            case 1 -> rgb(q, value, p);
+            case 2 -> rgb(p, value, t);
+            case 3 -> rgb(p, q, value);
+            case 4 -> rgb(t, p, value);
+            default -> rgb(value, p, q);
         };
     }
 
-    /** {@return the opaque ARGB tint of one dye colour} */
-    public static int argb(DyeColor color) {
-        float[] tint = floats(color);
-        return 0xFF000000
-                | (Math.round(tint[0] * 255.0F) << 16)
-                | (Math.round(tint[1] * 255.0F) << 8)
-                | Math.round(tint[2] * 255.0F);
+    private static int rgb(float red, float green, float blue) {
+        return (Math.round(red * 255) << 16) | (Math.round(green * 255) << 8)
+                | Math.round(blue * 255);
     }
 
-    /**
-     * Multiplies an existing model colour by a dye tint, preserving its alpha.
-     *
-     * <p>Living renderers pass an almost transparent white for invisible bodies; multiplying the
-     * alpha would make an already faded body disappear instead of keeping the fade intact.</p>
-     */
-    public static int multiplyArgb(int base, DyeColor color) {
-        float[] tint = floats(color);
-        int alpha = (base >>> 24) & 0xFF;
-        int red = Math.min(255, Math.round(((base >> 16) & 0xFF) * tint[0]));
-        int green = Math.min(255, Math.round(((base >> 8) & 0xFF) * tint[1]));
-        int blue = Math.min(255, Math.round((base & 0xFF) * tint[2]));
-        return (alpha << 24) | (red << 16) | (green << 8) | blue;
+    public static float[] floats(DyeColor color) {
+        return new float[] {1, 1, 1};
     }
 
-    private static float[] rgb(float red, float green, float blue) {
-        return new float[] {red, green, blue};
+    public static int argb(DyeColor color, boolean storing) {
+        return storing ? 0x99FFFFFF : 0xFFFFFFFF;
+    }
+
+    public static int multiplyArgb(int base, DyeColor color, boolean storing) {
+        return storing ? (Math.min(base >>> 24, 153) << 24) | (base & 0xFFFFFF) : base;
     }
 }

@@ -31,7 +31,8 @@ public final class DreamTooltips {
             add(tooltip,
                     "tooltip.dreamworld.dream_tea.1",
                     "tooltip.dreamworld.dream_tea.2",
-                    "tooltip.dreamworld.dream_tea.3");
+                    "tooltip.dreamworld.dream_tea.3",
+                    "tooltip.dreamworld.dream_tea.4");
         } else if (stack.is(DWObjects.DREAM_ALLOY.get())) {
             add(tooltip, "tooltip.dreamworld.dream_alloy.1");
         } else if (stack.is(DWObjects.DREAM_ALLOY_SWORD.get())) {
@@ -46,7 +47,8 @@ public final class DreamTooltips {
             add(tooltip,
                     "tooltip.dreamworld.dream_alloy_wand.1",
                     "tooltip.dreamworld.dream_alloy_wand.2",
-                    "tooltip.dreamworld.dream_alloy_wand.3");
+                    "tooltip.dreamworld.dream_alloy_wand.3",
+                    "tooltip.dreamworld.dream_alloy_wand.4");
         } else if (stack.is(DWObjects.DREAM_ALLOY_SPEAR.get())) {
             add(tooltip,
                     "tooltip.dreamworld.dream_alloy_spear.1",

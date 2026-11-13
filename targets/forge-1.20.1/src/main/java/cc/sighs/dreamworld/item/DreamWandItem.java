@@ -4,7 +4,9 @@ import java.util.ArrayList;
 import java.util.List;
 import cc.sighs.dreamworld.dream.DreamEntities;
 import cc.sighs.dreamworld.dream.DreamIntrusion;
+import cc.sighs.dreamworld.dream.BlubCompanions;
 import cc.sighs.dreamworld.dream.DreamManager;
+import cc.sighs.dreamworld.entity.BlubEntity;
 import cc.sighs.dreamworld.net.DreamPackets;
 import cc.sighs.dreamworld.spi.DreamPlatform;
 import net.minecraft.core.BlockPos;
@@ -16,11 +18,14 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -81,6 +86,28 @@ public class DreamWandItem extends Item {
         }
         player.startUsingItem(hand);
         return InteractionResultHolder.consume(stack);
+    }
+
+    @Override
+    public InteractionResult interactLivingEntity(ItemStack stack, Player player, LivingEntity target,
+            InteractionHand hand) {
+        if (target instanceof BlubEntity blub && blub.hasStoredMob() && !blub.isBaby()) {
+            if (player.level().isClientSide) {
+                return InteractionResult.sidedSuccess(true);
+            }
+            return blub.releaseStored(player)
+                    ? InteractionResult.sidedSuccess(false) : InteractionResult.PASS;
+        }
+        if (target instanceof Mob && (target.isSleeping() || target.getPose() == Pose.SLEEPING)) {
+            if (player.level().isClientSide) {
+                return InteractionResult.sidedSuccess(true);
+            }
+            if (player.level() instanceof ServerLevel level
+                    && BlubCompanions.swallowWithFollowingBlub(level, player, target)) {
+                return InteractionResult.sidedSuccess(false);
+            }
+        }
+        return InteractionResult.PASS;
     }
 
     @Override

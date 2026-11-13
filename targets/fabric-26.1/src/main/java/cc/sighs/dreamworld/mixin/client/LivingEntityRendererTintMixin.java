@@ -20,7 +20,7 @@ public abstract class LivingEntityRendererTintMixin {
     private void dreamworld$tintBlub(LivingEntityRenderState state,
             CallbackInfoReturnable<Integer> cir) {
         if (state instanceof BlubRenderState blub) {
-            cir.setReturnValue(BlubTint.argb(DyeColor.byId(blub.colorId)));
+            cir.setReturnValue(BlubTint.argb(DyeColor.byId(blub.colorId), blub.storing));
         }
     }
 }

@@ -7,6 +7,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 
@@ -101,6 +102,37 @@ public final class BlubCompanions {
                 }
             }
         }
+    }
+
+    /**
+     * Lets the nearest following blub of the player swallow a sleeping creature.
+     *
+     * <p>The blub has to be tamed by the same player, adult, empty and on the same layer as the
+     * creature; the creature has to be within reach of that blub. The first blub that accepts is
+     * used, so a closer one that is already carrying something does not block a farther one.</p>
+     */
+    public static boolean swallowWithFollowingBlub(ServerLevel level, Player player,
+            net.minecraft.world.entity.LivingEntity target) {
+        if (!(target instanceof Mob mob)) {
+            return false;
+        }
+        BlubEntity best = null;
+        double bestDistance = 8.0D * 8.0D;
+        for (Entity entity : level.getAllEntities()) {
+            if (!(entity instanceof BlubEntity blub) || blub == mob || !blub.isTamed()
+                    || !player.getUUID().equals(blub.getOwnerId())
+                    || blub.getState() != BlubState.FOLLOW
+                    || blub.hasStoredMob() || blub.isBaby()
+                    || DreamEntities.isDreamOnly(blub) != DreamEntities.isDreamOnly(mob)) {
+                continue;
+            }
+            double distance = blub.distanceToSqr(mob);
+            if (distance <= bestDistance) {
+                best = blub;
+                bestDistance = distance;
+            }
+        }
+        return best != null && best.swallow(mob);
     }
 
     private static void refreshTracking(ServerLevel level) {

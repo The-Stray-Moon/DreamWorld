@@ -47,6 +47,7 @@ tasks.register('prepareCommonSources', Sync) {
         // getters, GUI/render pipeline overhaul), so every shared file that
         // touches a renamed API is replaced by the copy under
         // src/main/java of this target.
+        exclude 'cc/sighs/dreamworld/client/BlubHueTexture.java'
         exclude 'cc/sighs/dreamworld/block/DreamGraffitiBlock.java'
         exclude 'cc/sighs/dreamworld/block/DreamGraffitiBlockEntity.java'
         exclude 'cc/sighs/dreamworld/boat/DreamBoatGate.java'

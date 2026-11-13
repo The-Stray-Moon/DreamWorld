@@ -148,17 +148,15 @@ public final class DreamChunkEvents {
     }
 
     /**
-     * Removes every dream blub from a client level that is not showing the dream layer.
+     * Removes residual wild dream blubs from an awake client.
      *
-     * <p>The server already filters dream blubs out of the tracking set of a non-dreaming player,
-     * but one can still be in the level for a moment - a stale packet, a reconnect, a dream that
-     * ended while the entity was in flight. The client is the last word on what is visible, so it
-     * simply drops them. A blub summoned into reality is an ordinary creature and stays.</p>
+     * <p>Tamed blubs are removed only by server tracking: their layer metadata may arrive after
+     * the wake-up packet, and discarding them here would erase a pet that just crossed layers.</p>
      */
     private static void discardBlubs(ClientLevel level) {
         List<Entity> blubs = null;
         for (Entity entity : level.entitiesForRendering()) {
-            if (entity instanceof BlubEntity blub && blub.isDreamOnly()) {
+            if (entity instanceof BlubEntity blub && blub.isDreamOnly() && !blub.isTamed()) {
                 if (blubs == null) {
                     blubs = new ArrayList<>();
                 }

@@ -181,7 +181,10 @@ public final class DreamEntities {
         for (Iterator<Integer> iterator = sent.iterator(); iterator.hasNext();) {
             int id = iterator.next();
             if (!nearby.containsKey(id)) {
-                player.connection.send(new ClientboundRemoveEntitiesPacket(id));
+                Entity entity = level.getEntity(id);
+                if (entity == null || isDreamOnly(entity)) {
+                    player.connection.send(new ClientboundRemoveEntitiesPacket(id));
+                }
                 iterator.remove();
             }
         }

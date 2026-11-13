@@ -2,13 +2,16 @@ package cc.sighs.dreamworld.client.entity;
 
 import cc.sighs.dreamworld.DreamWorld;
 import cc.sighs.dreamworld.entity.BlubEntity;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * Renderer of the Blub: the custom blocky model with its neutral base texture. The dye colour is a
- * vertex tint applied by the living-renderer mixin.
+ * Renderer of the Blub: the custom blocky model with its original texture. Non-default dye colours
+ * use a runtime hue-rotated texture; a blub carrying a creature is drawn translucent and scaled by
+ * its stored size.
  */
 public class BlubRenderer extends MobRenderer<BlubEntity, BlubModel> {
     private static final ResourceLocation TEXTURE =
@@ -19,7 +22,29 @@ public class BlubRenderer extends MobRenderer<BlubEntity, BlubModel> {
     }
 
     @Override
+    protected void scale(BlubEntity blub, PoseStack pose, float partialTick) {
+        float scale = blub.getModelScale();
+        pose.scale(scale, scale, scale);
+    }
+
+    @Override
+    protected RenderType getRenderType(BlubEntity blub, boolean bodyVisible, boolean translucent,
+            boolean glowing) {
+        if (!blub.hasStoredMob()) {
+            return super.getRenderType(blub, bodyVisible, translucent, glowing);
+        }
+        ResourceLocation texture = getTextureLocation(blub);
+        if (translucent) {
+            return RenderType.itemEntityTranslucentCull(texture);
+        }
+        if (bodyVisible) {
+            return RenderType.entityTranslucent(texture);
+        }
+        return glowing ? RenderType.outline(texture) : null;
+    }
+
+    @Override
     public ResourceLocation getTextureLocation(BlubEntity rabbit) {
-        return TEXTURE;
+        return cc.sighs.dreamworld.client.BlubHueTexture.location(rabbit.getColor(), TEXTURE);
     }
 }
