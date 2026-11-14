@@ -67,11 +67,14 @@ public final class DreamIntrusion {
         if (carried.isAir() || carried.getBlock() instanceof DreamGraffitiBlock) {
             return;
         }
-        DreamPatches.get(level).setDreamState(level, pos, Blocks.AIR.defaultBlockState());
+        DreamPatches patches = DreamPatches.get(level);
+        var data = patches.blockEntityAt(level, pos);
+        patches.setDreamState(level, pos, Blocks.AIR.defaultBlockState());
         BlockPos target = DreamManager.intrusionTarget(actor, pos);
-        // The recorder hooks LevelChunk#setBlockState, so the state the target loses is kept for
-        // the dream layer: the carried block exists in reality yet stays hidden from the dream.
+        patches.recordRealEdit(level, target, level.getBlockState(target));
+        level.removeBlockEntity(target);
         level.setBlock(target, carried, Block.UPDATE_CLIENTS | Block.UPDATE_NEIGHBORS);
+        DreamBlockData.restore(level, target, data);
     }
 
     /**
@@ -92,7 +95,10 @@ public final class DreamIntrusion {
         }
         BlockPos target = DreamManager.intrusionTarget(actor, pos);
         DreamPatches patches = DreamPatches.get(level);
-        patches.setDreamState(level, target, carried);
+        var data = DreamBlockData.capture(level, pos);
+        patches.recordRealEdit(level, pos, carried);
+        patches.setDreamState(level, target, carried, data);
+        level.removeBlockEntity(pos);
         level.removeBlock(pos, false);
     }
 
@@ -185,7 +191,7 @@ public final class DreamIntrusion {
             return;
         }
         boolean onDreamSide = DreamEntities.isDreamOnly(creature);
-        BlockPos target = DreamManager.intrusionTarget(actor, creature.blockPosition());
+        BlockPos target = DreamManager.intrusionTarget(actor, creature.blockPosition(), onDreamSide);
         // The creature is about to vanish, so the observers of its own layer are told to leave a
         // petal silhouette where it stood. They rebuild it from the model, which only exists on the
         // client side.

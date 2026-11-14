@@ -51,6 +51,8 @@ public abstract class DreamMoveMixin {
         if (!DreamManager.isDreaming(this.player)) {
             return;
         }
+        cc.sighs.dreamworld.dream.DreamCombat.updateMovement(this.player,
+                packet.getY(this.player.getY()), packet.isOnGround());
         this.player.absMoveTo(
                 packet.getX(this.player.getX()),
                 packet.getY(this.player.getY()),

@@ -40,8 +40,8 @@ public final class DreamPatchSync {
         // The real state is read here, before the client is told anything: it is what the overlay
         // hides, and the client has no way to observe it on its own.
         patch.forEach((pos, entry) -> entries.add(new DreamPackets.PatchEntry(pos.asLong(),
-                NbtUtils.writeBlockState(entry.state()),
-                NbtUtils.writeBlockState(level.getBlockState(pos)), entry.intruded())));
+                DreamBlockData.encode(entry.state(), entry.blockEntity()),
+                DreamBlockData.encode(level.getBlockState(pos), DreamBlockData.capture(level, pos)), entry.intruded())));
         DreamPlatform.get().network().sendToPlayer(player,
                 new DreamPackets.DreamPatch(chunk.toLong(), entries));
     }

@@ -29,7 +29,7 @@ public final class DWGrindstone {
         // Only a lone crystal is ground: with something in the second slot the vanilla
         // repair/enchantment behaviour is left untouched, so no second item is consumed.
         if (event.getTopItem().is(DWObjects.DREAM_CRYSTAL.get()) && event.getBottomItem().isEmpty()) {
-            event.setOutput(new ItemStack(DWObjects.DREAM_POWDER.get()));
+            event.setOutput(new ItemStack(DWObjects.DREAM_POWDER.get(), event.getTopItem().getCount()));
             event.setXp(GRIND_XP);
         }
     }

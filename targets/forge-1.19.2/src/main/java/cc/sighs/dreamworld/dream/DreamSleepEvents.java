@@ -174,16 +174,28 @@ public final class DreamSleepEvents {
     }
 
     /**
-     * Counts the ticks every ground sleeper waits for the dream and starts it once the delay is
+     * Counts the ticks every sleeper waits for the dream and starts it once the delay is
      * over. Waking up, losing the effect, a dream entered some other way or a disconnect drops the
      * pending entry instead of entering the dream.
      */
     public static void tick(MinecraftServer server) {
+        tick(server.getPlayerList().getPlayers());
+    }
+
+    static void tick(java.util.List<ServerPlayer> players) {
+        Map<UUID, ServerPlayer> online = new HashMap<>();
+        for (ServerPlayer player : players) {
+            online.put(player.getUUID(), player);
+            if (player.isSleeping() && !DreamManager.isDreaming(player)
+                    && (DreamPlatform.get().hasEffect(player, DWObjects.DREAM_WALK) || isNearBlub(player))) {
+                PENDING_DREAM_ENTRY.putIfAbsent(player.getUUID(), 0);
+            }
+        }
         if (!PENDING_DREAM_ENTRY.isEmpty()) {
             Iterator<Map.Entry<UUID, Integer>> iterator = PENDING_DREAM_ENTRY.entrySet().iterator();
             while (iterator.hasNext()) {
                 Map.Entry<UUID, Integer> entry = iterator.next();
-                ServerPlayer player = server.getPlayerList().getPlayer(entry.getKey());
+                ServerPlayer player = online.get(entry.getKey());
                 if (player == null
                         || DreamManager.isDreaming(player)
                         || !player.isSleeping()
@@ -205,7 +217,7 @@ public final class DreamSleepEvents {
             Iterator<Map.Entry<UUID, Integer>> iterator = PENDING_DREAM_EXIT.entrySet().iterator();
             while (iterator.hasNext()) {
                 Map.Entry<UUID, Integer> entry = iterator.next();
-                ServerPlayer player = server.getPlayerList().getPlayer(entry.getKey());
+                ServerPlayer player = online.get(entry.getKey());
                 if (player == null || !DreamManager.isDreaming(player) || !player.isSleeping()) {
                     iterator.remove();
                     continue;
@@ -283,8 +295,9 @@ public final class DreamSleepEvents {
             return;
         }
 
-        // A normal wake-up leaves a blob of dream clay floating next to the bed.
-        if (sleptAt.isPresent() && player.level instanceof ServerLevel level) {
+        // Only a completed normal sleep leaves dream clay next to the bed.
+        if (sleptAt.isPresent() && player.isSleepingLongEnough()
+                && player.level instanceof ServerLevel level) {
             DreamClayEntity.spawnNear(level, Vec3.atBottomCenterOf(sleptAt.get()));
         }
     }

@@ -3,6 +3,10 @@
   "package": "cc.sighs.dreamworld.mixin",
   "mixins": [
     "BoatDreamMixin",
+    "DreamAttackMixin",
+    "DreamBoatPlacementMixin",
+    "DreamPowderSnowMixin",
+    "DreamTunnelDismountMixin",
     "DWLivingEntityAccessor",
     "DreamPatchMixin",
     "DreamMoveMixin",

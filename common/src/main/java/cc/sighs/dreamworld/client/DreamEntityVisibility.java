@@ -17,7 +17,7 @@ public final class DreamEntityVisibility {
 
     /** @return whether the living entity must be hidden from the local dreamer */
     public static boolean shouldHide(LivingEntity entity) {
-        if (!DreamClientState.isDreaming()) {
+        if (BlubStoredPreview.isPreview(entity) || !DreamClientState.isDreaming()) {
             return false;
         }
         if (entity instanceof Player) {

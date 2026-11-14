@@ -21,9 +21,8 @@ import net.minecraft.util.Mth;
  * Model of the Blub, a blob with four stubby limbs and two long ears.
  *
  * <p>The parts are the ones the Blockbench rig exported: {@code Body} with a tail cube, four limbs
- * and two ears. 1.18.2 has no animation system, so the clips the 1.21.1 target ships through
- * {@code AnimationDefinition} are recreated procedurally here with the same key poses: an idle
- * breathing loop, a walk cycle and the lying/standing transition.</p>
+ * and two ears. Legacy animations remain procedural on 1.18.2; the new clips use the shared
+ * keyframe player and the part-scale adapter.</p>
  */
 public class BlubModel extends HierarchicalModel<BlubEntity> {
     public static final ModelLayerLocation LAYER = new ModelLayerLocation(
@@ -43,6 +42,7 @@ public class BlubModel extends HierarchicalModel<BlubEntity> {
     private static final float REST_STEP = 0.05F;
 
     private final ModelPart root;
+    private final BlubAnimationPlayer newAnimations = new BlubAnimationPlayer();
     private final Map<ModelPart, float[]> rest = new IdentityHashMap<>();
     /** How far each Blub is into lying down, so the transition is per entity, not per model. */
     private final Map<BlubEntity, Float> resting = new WeakHashMap<>();
@@ -119,6 +119,10 @@ public class BlubModel extends HierarchicalModel<BlubEntity> {
             part.zRot = pose[5];
         });
 
+        if (this.newAnimations.apply(this.root, blub, blub.isDown(), limbSwing, limbSwingAmount, ageInTicks, blub.isTamed(), blub.getState() == cc.sighs.dreamworld.entity.BlubState.FOLLOW)) {
+            this.resting.remove(blub);
+            return;
+        }
         ModelPart body = this.root.getChild(BODY);
         ModelPart leftHand = this.root.getChild(LEFT_HAND);
         ModelPart rightHand = this.root.getChild(RIGHT_HAND);

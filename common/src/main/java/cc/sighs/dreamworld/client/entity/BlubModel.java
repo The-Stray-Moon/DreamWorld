@@ -43,6 +43,7 @@ public class BlubModel extends HierarchicalModel<BlubEntity> {
     private static final float WALK_THRESHOLD = 0.05F;
 
     private final ModelPart root;
+    private final BlubAnimationPlayer newAnimations = new BlubAnimationPlayer();
 
     /**
      * Animation state per Blub.
@@ -110,6 +111,10 @@ public class BlubModel extends HierarchicalModel<BlubEntity> {
     public void setupAnim(BlubEntity blub, float limbSwing, float limbSwingAmount,
             float ageInTicks, float netHeadYaw, float headPitch) {
         this.root.getAllParts().forEach(ModelPart::resetPose);
+        if (this.newAnimations.apply(this.root, blub, blub.isDown(), limbSwing, limbSwingAmount, ageInTicks, blub.isTamed(), blub.getState() == cc.sighs.dreamworld.entity.BlubState.FOLLOW)) {
+            this.clips.remove(blub);
+            return;
+        }
         Clips clips = this.clips.computeIfAbsent(blub, key -> new Clips());
         // The same state the entity itself uses to stay still, so the drawing and the movement can
         // never disagree about whether this Blub is down.

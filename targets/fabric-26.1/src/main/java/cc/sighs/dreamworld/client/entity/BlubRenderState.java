@@ -8,7 +8,12 @@ import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
  */
 public class BlubRenderState extends LivingEntityRenderState {
     public boolean resting;
+    public boolean tamed;
+    public boolean following;
     public boolean storing;
+    public net.minecraft.client.renderer.entity.state.EntityRenderState contents;
+    public float contentsScale;
+    public float bodyScale;
     public int tickCount;
     public int colorId;
     public BlubAnimationClips clips;

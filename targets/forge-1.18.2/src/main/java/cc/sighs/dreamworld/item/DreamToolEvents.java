@@ -55,7 +55,7 @@ public final class DreamToolEvents {
 
     /**
      * A lethal hit from the dream alloy gear does not kill on either side of the mirror: the creature
-     * is put to sleep where it stands, alive and inert. Cancelling the damage keeps it out of death
+     * moves alive to the other layer instead of dying. Cancelling the damage keeps it out of death
      * events, loot and XP. This hook serves the dreaming and the real-world hit alike, so there is no
      * second path that could process the same creature twice.
      *
@@ -73,12 +73,14 @@ public final class DreamToolEvents {
                 || !(player.level instanceof ServerLevel level)) {
             return false;
         }
-        if (!isIntrudingHit(source, player)) {
+        if (cc.sighs.dreamworld.dream.DreamDamageRules.shouldCancel(target, source)
+                || !isIntrudingHit(source, player)) {
             return false;
         }
         if (target.getHealth() - amount > 0.0F) {
             return false;
         }
+        cc.sighs.dreamworld.dream.DreamCombat.intrusionFeedback(player, level, target);
         DreamIntrusion.transferLiving(player, level, target);
         return true;
     }

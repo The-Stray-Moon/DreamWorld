@@ -15,7 +15,7 @@ public abstract class GrindstoneMenuMixin {
     private void dreamworld$grindCrystal(ItemStack top, ItemStack bottom,
             CallbackInfoReturnable<ItemStack> cir) {
         if (top.is(DWObjects.DREAM_CRYSTAL.get()) && bottom.isEmpty()) {
-            cir.setReturnValue(new ItemStack(DWObjects.DREAM_POWDER.get()));
+            cir.setReturnValue(new ItemStack(DWObjects.DREAM_POWDER.get(), top.getCount()));
         }
     }
 }

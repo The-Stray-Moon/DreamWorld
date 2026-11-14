@@ -21,6 +21,19 @@ public class BlubRenderer extends MobRenderer<BlubEntity, BlubModel> {
     }
 
     @Override
+    public void render(BlubEntity blub, float yaw, float partialTick,
+            com.mojang.blaze3d.vertex.PoseStack pose, net.minecraft.client.renderer.MultiBufferSource buffers, int light) {
+        BlubContentsRenderer.render(blub, yaw, partialTick, pose, buffers, light);
+        super.render(blub, yaw, partialTick, pose, buffers, light);
+    }
+
+    @Override
+    protected void scale(BlubEntity blub, com.mojang.blaze3d.vertex.PoseStack pose, float partialTick) {
+        float scale = blub.getModelScale() / blub.getScale();
+        pose.scale(scale, scale, scale);
+    }
+
+    @Override
     protected RenderType getRenderType(BlubEntity blub, boolean bodyVisible, boolean translucent,
             boolean glowing) {
         if (!blub.hasStoredMob()) {

@@ -17,9 +17,8 @@ import net.minecraft.util.Mth;
 /**
  * Model of the Blub, a blob with four stubby limbs and two long ears.
  *
- * <p>1.19.2 has no keyframe animation framework, so the four Blockbench clips (idle, walk,
- * lie down/lie still/get up) are reproduced with plain {@link ModelPart} rotations. The part
- * layout is the exported rig's, unchanged.</p>
+ * <p>Legacy animations use plain {@link ModelPart} rotations on 1.19.2, while the new clips use
+ * the shared keyframe player. Both use the unchanged exported rig.</p>
  */
 public class BlubModel extends EntityModel<BlubEntity> {
     public static final ModelLayerLocation LAYER = new ModelLayerLocation(
@@ -36,6 +35,7 @@ public class BlubModel extends EntityModel<BlubEntity> {
     private static final float WALK_THRESHOLD = 0.05F;
 
     private final ModelPart root;
+    private final BlubAnimationPlayer newAnimations = new BlubAnimationPlayer();
     private final ModelPart body;
     private final ModelPart leftHand;
     private final ModelPart rightHand;
@@ -93,6 +93,9 @@ public class BlubModel extends EntityModel<BlubEntity> {
     public void setupAnim(BlubEntity blub, float limbSwing, float limbSwingAmount,
             float ageInTicks, float netHeadYaw, float headPitch) {
         this.root.getAllParts().forEach(ModelPart::resetPose);
+        if (this.newAnimations.apply(this.root, blub, blub.isDown(), limbSwing, limbSwingAmount, ageInTicks, blub.isTamed(), blub.getState() == cc.sighs.dreamworld.entity.BlubState.FOLLOW)) {
+            return;
+        }
         if (blub.isDown()) {
             animateResting(ageInTicks);
             return;

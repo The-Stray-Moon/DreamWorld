@@ -9,7 +9,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.vehicle.boat.Boat;
+import net.minecraft.world.entity.vehicle.boat.AbstractBoat;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
@@ -51,6 +51,8 @@ public abstract class DreamMoveMixin {
         if (!DreamManager.isDreaming(this.player)) {
             return;
         }
+        cc.sighs.dreamworld.dream.DreamCombat.updateMovement(this.player,
+                packet.getY(this.player.getY()), packet.isOnGround());
         this.player.snapTo(
                 packet.getX(this.player.getX()),
                 packet.getY(this.player.getY()),
@@ -67,7 +69,7 @@ public abstract class DreamMoveMixin {
         PacketUtils.ensureRunningOnSameThread(packet, (ServerGamePacketListenerImpl) (Object) this,
                 this.player.level());
         Entity root = this.player.getRootVehicle();
-        if (!(root instanceof Boat boat) || !DreamBoatGate.isDreamBoat(boat)) {
+        if (!(root instanceof AbstractBoat boat) || !DreamBoatGate.isDreamBoat(boat)) {
             return;
         }
         // An invalid packet falls through to vanilla, which is the one that knows how to disconnect.

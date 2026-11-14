@@ -401,14 +401,20 @@ public final class DreamManager {
     /**
      * Resolves where an intrusion lands.
      *
-     * <p>The offset of {@code at} from the player's body is kept, and the reference position of the
-     * target layer becomes the new origin: breaking a block next to the player on one layer places
-     * its copy next to the player on the other one. The anchor changes that origin, not the offset,
-     * which is what lets a single spear at home carry a distant tower home.</p>
+     * <p>Two anchors define the source and destination origins. With only one anchor, the player's
+     * body remains the source origin and the single anchor supplies the destination on either layer.
+     * Without anchors, the position stays unchanged.</p>
      */
     public static BlockPos intrusionTarget(ServerPlayer player, BlockPos at) {
-        BlockPos body = player.blockPosition();
-        BlockPos reference = referencePos(player, !isDreaming(player));
+        return intrusionTarget(player, at, isDreaming(player));
+    }
+
+    public static BlockPos intrusionTarget(ServerPlayer player, BlockPos at, boolean sourceDreamSide) {
+        Destination source = anchorOnSide(player, sourceDreamSide);
+        Destination target = anchorOnSide(player, !sourceDreamSide);
+        BlockPos body = source != null && target != null ? source.pos() : player.blockPosition();
+        Destination destination = target != null ? target : source;
+        BlockPos reference = destination == null ? body : destination.pos();
         if (reference.equals(body)) {
             return at;
         }

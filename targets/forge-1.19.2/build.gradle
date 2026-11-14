@@ -72,6 +72,8 @@ tasks.register('prepareCommonSources', Sync) {
         exclude 'cc/sighs/dreamworld/dream/DreamManager.java'
         exclude 'cc/sighs/dreamworld/dream/DreamMobs.java'
         exclude 'cc/sighs/dreamworld/dream/DreamPatches.java'
+        exclude 'cc/sighs/dreamworld/dream/DreamBlockEntityData.java'
+        exclude 'cc/sighs/dreamworld/dream/DreamEntityAccess.java'
         exclude 'cc/sighs/dreamworld/dream/DreamPatchSync.java'
         exclude 'cc/sighs/dreamworld/dream/DreamSleepEvents.java'
         exclude 'cc/sighs/dreamworld/dream/DreamWorldRules.java'

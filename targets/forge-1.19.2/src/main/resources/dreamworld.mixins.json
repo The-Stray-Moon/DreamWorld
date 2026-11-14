@@ -5,6 +5,10 @@
   "refmap": "dreamworld.refmap.json",
   "mixins": [
     "BoatDreamMixin",
+    "DreamAttackMixin",
+    "DreamBoatPlacementMixin",
+    "DreamPowderSnowMixin",
+    "DreamTunnelDismountMixin",
     "DWLivingEntityAccessor",
     "DreamPatchMixin",
     "DreamMoveMixin",

@@ -32,11 +32,22 @@ public class BlubRenderer extends MobRenderer<BlubEntity, BlubRenderState, BlubM
     @Override
     public void extractRenderState(BlubEntity blub, BlubRenderState state, float partialTicks) {
         super.extractRenderState(blub, state, partialTicks);
+        BlubContentsRenderer.extract(blub, state, partialTicks);
         state.resting = blub.isDown();
+        state.tamed = blub.isTamed();
+        state.following = blub.getState() == cc.sighs.dreamworld.entity.BlubState.FOLLOW;
         state.storing = blub.hasStoredMob();
         state.tickCount = blub.tickCount;
         state.colorId = blub.getColor().getId();
         state.clips = this.clips.computeIfAbsent(blub, ignored -> new BlubAnimationClips());
+    }
+
+    @Override
+    public void submit(BlubRenderState state, com.mojang.blaze3d.vertex.PoseStack pose,
+            net.minecraft.client.renderer.SubmitNodeCollector collector,
+            net.minecraft.client.renderer.state.level.CameraRenderState camera) {
+        BlubContentsRenderer.submit(state, pose, collector, camera);
+        super.submit(state, pose, collector, camera);
     }
 
     @Override

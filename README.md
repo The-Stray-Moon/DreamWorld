@@ -73,7 +73,7 @@ SPI 的边界：
 
 - `DreamPlatform`：主线程调度、资源 ID、效果、实体类型 ID、追踪刷新与其他 loader 能力。
 - `DreamNetwork`：按玩家/全体/范围发送和客户端到服务端发送；具体 payload 编码由 target 负责。
-- `DreamConfig`：共享代码读取的六个设置项；target 决定配置文件格式。
+- `DreamConfig`：共享代码读取的客户端与服务端设置项；target 决定配置文件格式。
 - `DreamPersistentData`：实体上的模组持久化数据；Forge/NeoForge 用 `getPersistentData`，Fabric 用 data attachment。
 - `DWObjects` + `DreamHolder`：共享代码命名所有注册项，target 注册后绑定。
 
@@ -84,6 +84,15 @@ SPI 的边界：
 ```
 
 经源码确证在某个 target 上存在版本差异的 common 文件，在该 target 的 `prepareCommonSources` 中 `exclude` 对应路径，并由该 target 提供自己的实现。
+
+## 果冻兔动画与移动
+
+果冻兔按驯服状态自动切换，不再由全局配置控制：
+
+- 未驯服：旧版动画，保留兔子的跳跃移动。
+- 已驯服：sf ovo 制作的新版动画，使用连续步行。巡逻移动使用 `walk`，跟随移动使用 `scared_run`（受惊吓跑），与移动速度无关；停止移动时待机，趴下与起身动画保持不变。
+
+喂梦境奶茶驯服后立即切换，已有宠物和重新加载的宠物同样适用。旧配置 `useNewBlubAnimations` 不再生效，不需要手动修改配置。趴下、停留、跟随和巡逻指令保持原有规则。1.18.2 的缩放动画适配与其他 Mixin 功能一样，需要运行环境提供 Mixin bootstrap。
 
 ## 共享资源
 

@@ -33,7 +33,7 @@ public abstract class GrindstoneMenuMixin {
         ItemStack top = this.repairSlots.getItem(0);
         ItemStack bottom = this.repairSlots.getItem(1);
         if (top.is(DWObjects.DREAM_CRYSTAL.get()) && bottom.isEmpty()) {
-            this.resultSlots.setItem(0, new ItemStack(DWObjects.DREAM_POWDER.get()));
+            this.resultSlots.setItem(0, new ItemStack(DWObjects.DREAM_POWDER.get(), top.getCount()));
             ((AbstractContainerMenu) (Object) this).broadcastChanges();
             ci.cancel();
         }

@@ -13,8 +13,8 @@ import net.minecraft.world.entity.vehicle.Boat;
  *
  * <p>The two layers share one server world, so a boat is not an entity of one of them: it becomes a
  * dream boat while a dreaming player drives it, and stops being one when that player gets out. Every
- * dream-boat rule - the glide, the tunnels, the immunity to damage and the refusal to carry real
- * creatures - hangs off this single question, so it lives in one place instead of being copied into
+ * active driving rule - the glide, the tunnels and immunity to damage - hangs off this question.
+ * Empty-boat passenger protection is persisted separately instead of being copied into
  * each mixin.</p>
  *
  * <p>The gate has to answer on both sides: the owning client simulates the boat, the server owns the

@@ -15,7 +15,7 @@ import java.util.Locale;
 import net.fabricmc.loader.api.FabricLoader;
 
 /**
- * Fabric has no built-in config system, so the same six values are stored in one JSON file.
+ * Fabric has no built-in config system, so client and server settings share one JSON file.
  *
  * <p>The server owns the world-affecting values; the client values only affect drawing. A single
  * file keeps the two sides in step without pulling in a second config library.</p>
@@ -32,7 +32,10 @@ public final class FabricConfig implements DreamConfig {
     private double maxGraffitiSleepSpeedup = 0.6D;
 
     public void load() {
-        Path path = FabricLoader.getInstance().getConfigDir().resolve(FILE_NAME);
+        load(FabricLoader.getInstance().getConfigDir().resolve(FILE_NAME));
+    }
+
+    void load(Path path) {
         if (!Files.exists(path)) {
             save(path);
             return;

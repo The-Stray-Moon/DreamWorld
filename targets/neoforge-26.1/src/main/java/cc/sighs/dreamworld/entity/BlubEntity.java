@@ -97,6 +97,9 @@ public class BlubEntity extends Rabbit {
             SynchedEntityData.defineId(BlubEntity.class, EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Boolean> DATA_STORED =
             SynchedEntityData.defineId(BlubEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<ItemStack> DATA_CONTENTS =
+            SynchedEntityData.defineId(BlubEntity.class, EntityDataSerializers.ITEM_STACK);
+
     private static final EntityDataAccessor<Float> DATA_SCALE =
             SynchedEntityData.defineId(BlubEntity.class, EntityDataSerializers.FLOAT);
 
@@ -115,6 +118,8 @@ public class BlubEntity extends Rabbit {
     private UUID ownerId;
     /** Order of a tamed blub; wild blubs ignore it. */
     private BlubState state = BlubState.FOLLOW;
+    private static final EntityDataAccessor<Byte> DATA_ORDER =
+            SynchedEntityData.defineId(BlubEntity.class, EntityDataSerializers.BYTE);
     @Nullable
     private BlockPos patrolCenter;
     /** Save data of the sleeping creature currently held, or {@code null}. */
@@ -136,13 +141,7 @@ public class BlubEntity extends Rabbit {
     }
 
     /**
-     * The blub's own hopping movement, with one addition: a full block of step height.
-     *
-     * <p>The hop is what the model and its clips were drawn for, so the vanilla blub jump control
-     * stays. What it cannot do on its own is climb a one-block step reliably - the hop is only a
-     * fraction of a block while strolling - so the step height is raised instead, and the body simply
-     * walks up a block the way a horse or a player with tall boots does. The scale attribute is the
-     * shared size of the body, its hitbox and its rendered model.</p>
+     * A full block of step height supports both wild hopping and tamed walking.
      */
     public static AttributeSupplier dreamAttributes() {
         return Rabbit.createAttributes()
@@ -156,9 +155,11 @@ public class BlubEntity extends Rabbit {
         builder.define(DATA_RESTING, false);
         builder.define(DATA_DREAM_ONLY, false);
         builder.define(DATA_TAMED, false);
+        builder.define(DATA_ORDER, (byte) BlubState.FOLLOW.ordinal());
         builder.define(DATA_COLOR, (byte) DyeColor.LIGHT_BLUE.getId());
         builder.define(DATA_STORED, false);
         builder.define(DATA_SCALE, 1.0F);
+        builder.define(DATA_CONTENTS, ItemStack.EMPTY);
     }
 
     /**
@@ -231,8 +232,24 @@ public class BlubEntity extends Rabbit {
         return this.entityData.get(DATA_TAMED);
     }
 
+    private net.minecraft.world.entity.ai.control.MoveControl wildMoveControl;
+    private net.minecraft.world.entity.ai.control.MoveControl walkingMoveControl;
+
     public void setTamed(boolean tamed) {
         this.entityData.set(DATA_TAMED, tamed);
+        if (wildMoveControl == null) {
+            wildMoveControl = this.moveControl;
+            walkingMoveControl = new net.minecraft.world.entity.ai.control.MoveControl(this);
+        }
+        this.moveControl = tamed ? walkingMoveControl : wildMoveControl;
+        setJumping(false);
+    }
+
+    @Override
+    public void customServerAiStep(ServerLevel level) {
+        if (!isTamed()) {
+            super.customServerAiStep(level);
+        }
     }
 
     /** {@return the UUID of the taming player, or {@code null} for a wild blub} */
@@ -264,7 +281,7 @@ public class BlubEntity extends Rabbit {
 
     /** {@return the current order; wild blubs always report {@link BlubState#FOLLOW}} */
     public BlubState getState() {
-        return this.state;
+        return BlubState.values()[this.entityData.get(DATA_ORDER)];
     }
 
     /**
@@ -276,6 +293,7 @@ public class BlubEntity extends Rabbit {
      */
     public void setState(BlubState state) {
         this.state = state;
+        this.entityData.set(DATA_ORDER, (byte) state.ordinal());
         if (state == BlubState.PATROL) {
             this.patrolCenter = blockPosition();
         }
@@ -413,13 +431,38 @@ public class BlubEntity extends Rabbit {
     }
 
     /** Recomputes the shared size from baby age and the swallowed creature. */
+    public CompoundTag getStoredMobRenderData() {
+        var data = this.entityData.get(DATA_CONTENTS).get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
+        return data == null ? new CompoundTag() : data.copyTag();
+    }
+
+    @Override
+    public void setAge(int age) {
+        boolean baby = isBaby();
+        super.setAge(age);
+        if (baby != isBaby()) {
+            updateScale();
+        }
+    }
+
     private void updateScale() {
+        CompoundTag contents = new CompoundTag();
+        if (this.storedMob != null && this.storedMobType != null) {
+            contents = this.storedMob.copy();
+            contents.putString("id", this.storedMobType);
+        }
+        ItemStack renderData = contents.isEmpty() ? ItemStack.EMPTY : new ItemStack(net.minecraft.world.item.Items.PAPER);
+        if (!renderData.isEmpty()) {
+            renderData.set(net.minecraft.core.component.DataComponents.CUSTOM_DATA,
+                    net.minecraft.world.item.component.CustomData.of(contents));
+        }
+        this.entityData.set(DATA_CONTENTS, renderData);
         float scale = (isBaby() ? BABY_SCALE : 1.0F)
                 * (this.storedMob != null ? this.storedMobScale : 1.0F);
         this.entityData.set(DATA_SCALE, scale);
         AttributeInstance attribute = getAttribute(Attributes.SCALE);
         if (attribute != null) {
-            attribute.setBaseValue(scale);
+            attribute.setBaseValue(this.storedMob != null ? this.storedMobScale : 1.0F);
         }
         refreshDimensions();
     }
@@ -736,6 +779,7 @@ public class BlubEntity extends Rabbit {
         setTamed(tag.getBooleanOr(TAG_TAMED, false));
         this.ownerId = parseUuid(tag.getStringOr(TAG_OWNER, ""));
         this.state = BlubState.byName(tag.getStringOr(TAG_STATE, BlubState.FOLLOW.name()));
+        this.entityData.set(DATA_ORDER, (byte) this.state.ordinal());
         long center = tag.getLongOr(TAG_PATROL_CENTER, Long.MIN_VALUE);
         this.patrolCenter = center == Long.MIN_VALUE ? null : BlockPos.of(center);
         setColor(DyeColor.byId(tag.getByteOr(TAG_COLOR, (byte) DyeColor.LIGHT_BLUE.getId())));

@@ -56,6 +56,8 @@ tasks.register('prepareCommonSources', Sync) {
         exclude 'cc/sighs/dreamworld/entity/DreamSpearEntity.java'
         // SavedData: computeIfAbsent(load, create, name) and save(CompoundTag) without a lookup.
         exclude 'cc/sighs/dreamworld/dream/DreamPatches.java'
+        exclude 'cc/sighs/dreamworld/dream/DreamBlockEntityData.java'
+        exclude 'cc/sighs/dreamworld/dream/DreamEntityAccess.java'
         exclude 'cc/sighs/dreamworld/dream/GraffitiRegistry.java'
         // Blocks and block entities: no MapCodec, no HolderLookup in load/save/getUpdateTag.
         exclude 'cc/sighs/dreamworld/block/DreamGraffitiBlock.java'

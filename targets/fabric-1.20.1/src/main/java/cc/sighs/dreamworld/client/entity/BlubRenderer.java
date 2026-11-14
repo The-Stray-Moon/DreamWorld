@@ -22,6 +22,13 @@ public class BlubRenderer extends MobRenderer<BlubEntity, BlubModel> {
     }
 
     @Override
+    public void render(BlubEntity blub, float yaw, float partialTick, PoseStack pose,
+            net.minecraft.client.renderer.MultiBufferSource buffers, int light) {
+        BlubContentsRenderer.render(blub, yaw, partialTick, pose, buffers, light);
+        super.render(blub, yaw, partialTick, pose, buffers, light);
+    }
+
+    @Override
     protected void scale(BlubEntity blub, PoseStack pose, float partialTick) {
         float scale = blub.getModelScale();
         pose.scale(scale, scale, scale);

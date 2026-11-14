@@ -183,6 +183,11 @@ public abstract class BoatDreamMixin implements DreamTunnelBoat {
     private int dreamworld$jumpCooldown;
     @Unique
     private boolean dreamworld$wasJumping;
+    @Inject(method = "tick", at = @At("HEAD"))
+    private void dreamworld$restorePassengers(CallbackInfo ci) {
+        cc.sighs.dreamworld.boat.DreamBoatPassengers.tick((Entity) (Object) this);
+    }
+
     // ------------------------------------------------------------- dream gate
 
     /** A boat is a dream boat only while a dreaming player controls it. */
@@ -736,7 +741,7 @@ public abstract class BoatDreamMixin implements DreamTunnelBoat {
                     target = "Lnet/minecraft/world/entity/Entity;"
                             + "startRiding(Lnet/minecraft/world/entity/Entity;)Z"))
     private boolean dreamworld$noRealPassengers(Entity passenger, Entity vehicle) {
-        if (DreamBoatGate.isDreamBoat((Boat) (Object) this) && !DreamEntities.isDreamOnly(passenger)) {
+        if (cc.sighs.dreamworld.boat.DreamBoatPassengers.blocksRealPassenger(vehicle, passenger)) {
             return false;
         }
         return passenger.startRiding(vehicle);
@@ -758,7 +763,9 @@ public abstract class BoatDreamMixin implements DreamTunnelBoat {
                             + "move(Lnet/minecraft/world/entity/MoverType;Lnet/minecraft/world/phys/Vec3;)V"))
     private void dreamworld$tunnelMove(Boat boat, MoverType type, Vec3 motion) {
         if (!dreamworld$inTunnel) {
-            boat.move(type, motion);
+            if (!cc.sighs.dreamworld.boat.DreamBoatPhysics.moveEmpty(boat.level, boat, motion)) {
+                boat.move(type, motion);
+            }
             return;
         }
         double along = motion.dot(dreamworld$tunnelDir);
@@ -804,6 +811,19 @@ public abstract class BoatDreamMixin implements DreamTunnelBoat {
             rider.setYBodyRot(yaw);
             boat.positionRider(rider);
         }
+    }
+
+    @Override
+    public void detachDreamTunnel() {
+        Boat boat = (Boat) (Object) this;
+        dreamworld$inTunnel = false;
+        dreamworld$tunnelPair = null;
+        dreamworld$wasJumping = false;
+        boat.noPhysics = false;
+        boat.fallDistance = 0.0F;
+        boat.setDeltaMovement(Vec3.ZERO);
+        boat.lerpTo(boat.getX(), boat.getY(), boat.getZ(), boat.getYRot(), boat.getXRot(), 0, false);
+        boat.setPacketCoordinates(boat.getX(), boat.getY(), boat.getZ());
     }
 
     @Override

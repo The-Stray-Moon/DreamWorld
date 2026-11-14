@@ -124,6 +124,7 @@ public final class DreamClientState {
      * flag would apply an old patch set to the new world before the server ever speaks.</p>
      */
     public static void reset() {
+        DreamClientBlockData.reset();
         dreaming = false;
         dreamStateKnown = false;
         realAnchorBound = false;

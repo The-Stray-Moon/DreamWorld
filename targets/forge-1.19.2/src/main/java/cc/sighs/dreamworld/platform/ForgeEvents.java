@@ -166,7 +166,7 @@ public final class ForgeEvents {
     @SubscribeEvent
     public static void onGrindstonePlace(GrindstoneEvent.OnplaceItem event) {
         if (event.getTopItem().is(DWObjects.DREAM_CRYSTAL.get()) && event.getBottomItem().isEmpty()) {
-            event.setOutput(new ItemStack(DWObjects.DREAM_POWDER.get()));
+            event.setOutput(new ItemStack(DWObjects.DREAM_POWDER.get(), event.getTopItem().getCount()));
             event.setXp(1);
         }
     }

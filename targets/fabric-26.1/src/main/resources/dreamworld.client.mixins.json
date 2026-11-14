@@ -4,6 +4,7 @@
   "mixins": [],
   "client": [
     "ClientLevelPatchMixin",
+    "DreamBlockEntityPacketMixin",
     "MultiPlayerGameModeMixin",
     "DreamInteractionMixin",
     "DreamWeatherMixin",

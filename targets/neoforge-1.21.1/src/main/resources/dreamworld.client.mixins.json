@@ -5,6 +5,7 @@
   "client": [
     "ClientLevelMixin",
     "ClientLevelPatchMixin",
+    "DreamBlockEntityPacketMixin",
     "ModelBlockRendererMixin",
     "BlockRenderDispatcherMixin",
     "MultiPlayerGameModeMixin",

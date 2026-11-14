@@ -8,7 +8,7 @@ import net.minecraft.world.entity.Entity;
 /**
  * Damage rules of the dream layer.
  *
- * <p>Dream creatures are projections and take no damage at all. A dreaming player is different: the
+ * <p>Dream creatures ignore damage except direct dream-alloy sword hits from dreamers. A dreaming player is different: the
  * body stays in the real level, so the dream layer hides it from everything that comes from reality,
  * while damage that originates on the dream side still lands - two dreamers may hurt each other.
  * Holding any dream alloy item anchors the player to reality, so real damage applies again and real
@@ -24,7 +24,10 @@ public final class DreamDamageRules {
             return false;
         }
         if (DreamEntities.isDreamOnly(entity)) {
-            return true;
+            return !(source != null && source.getEntity() instanceof ServerPlayer attacker
+                    && source.getDirectEntity() == attacker && DreamManager.isDreaming(attacker)
+                    && DreamIntrusion.isHoldingSword(attacker))
+                    || entity instanceof cc.sighs.dreamworld.entity.BlubEntity;
         }
         if (entity instanceof ServerPlayer victim && DreamManager.isDreaming(victim)) {
             // Without dream alloy only dream-side damage reaches the dreamer.

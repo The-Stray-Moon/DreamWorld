@@ -70,6 +70,8 @@ tasks.register('prepareCommonSources', Sync) {
         exclude 'cc/sighs/dreamworld/client/entity/BlubRenderer.java'
         exclude 'cc/sighs/dreamworld/client/entity/DreamSpearRenderer.java'
         exclude 'cc/sighs/dreamworld/dream/DreamPatches.java'
+        exclude 'cc/sighs/dreamworld/dream/DreamBlockEntityData.java'
+        exclude 'cc/sighs/dreamworld/dream/DreamEntityAccess.java'
         exclude 'cc/sighs/dreamworld/dream/GraffitiRegistry.java'
         exclude 'cc/sighs/dreamworld/entity/BlubEntity.java'
         exclude 'cc/sighs/dreamworld/entity/DreamClayEntity.java'

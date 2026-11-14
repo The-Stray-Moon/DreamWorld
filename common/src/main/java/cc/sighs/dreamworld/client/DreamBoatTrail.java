@@ -16,9 +16,8 @@ import net.minecraft.world.phys.Vec3;
  * stars that hover around the squid - which fits the pale, lit dream palette. It is emitted behind the
  * hull, a faster boat meaning a denser trail.</p>
  *
- * <p>Client-only and purely decorative: nothing is synced, other players' clients draw their own.
- * Only the boat the local player is driving is considered, because that is the one the dreamer can
- * actually see themselves move.</p>
+ * <p>Each observer draws nearby dream boats, using synced dreamer identities and position changes
+ * for remote boats whose network velocity is zero.</p>
  */
 public final class DreamBoatTrail {
     /** Horizontal speed below which the boat is considered parked and leaves no wake. */
@@ -38,10 +37,22 @@ public final class DreamBoatTrail {
         if (player == null || level == null || minecraft.isPaused()) {
             return;
         }
-        if (!DreamClientState.isDreaming() || !(player.getVehicle() instanceof Boat boat)) {
-            return;
+        for (var rider : level.players()) {
+            if (!(rider.getVehicle() instanceof Boat boat) || boat.getControllingPassenger() != rider) {
+                continue;
+            }
+            Vec3 motion = WAKE.motion(boat, boat.position(), boat.getDeltaMovement(), rider == player);
+            if (!DreamBoatWake.isDreamingRider(rider.getUUID(), player.getUUID())
+                    || player.distanceToSqr(boat) > 128.0D * 128.0D) {
+                continue;
+            }
+            emit(level, boat, motion);
         }
-        Vec3 motion = boat.getDeltaMovement();
+    }
+
+    private static final DreamBoatWake WAKE = new DreamBoatWake();
+
+    private static void emit(ClientLevel level, Boat boat, Vec3 motion) {
         double speedSqr = motion.x * motion.x + motion.z * motion.z;
         if (speedSqr < MIN_SPEED_SQR) {
             return;

@@ -34,15 +34,18 @@ public final class DreamPatches extends SavedData {
     public static final Identifier FILE_ID = Identifier.fromNamespaceAndPath(DreamWorld.MOD_ID, "patches");
 
     /** {@code intruded} marks a block that an intrusion moved in from the other layer. */
-    public record Patch(BlockState state, boolean intruded) {
+    public record Patch(BlockState state, boolean intruded, net.minecraft.nbt.CompoundTag blockEntity) {
     }
 
-    private record StoredPatch(long chunk, long pos, BlockState state, boolean intruded) {
+    private record StoredPatch(long chunk, long pos, BlockState state, boolean intruded,
+            net.minecraft.nbt.CompoundTag blockEntity) {
         static final Codec<StoredPatch> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 Codec.LONG.fieldOf("chunk").forGetter(StoredPatch::chunk),
                 Codec.LONG.fieldOf("pos").forGetter(StoredPatch::pos),
                 BlockState.CODEC.fieldOf("state").forGetter(StoredPatch::state),
-                Codec.BOOL.optionalFieldOf("intruded", false).forGetter(StoredPatch::intruded))
+                Codec.BOOL.optionalFieldOf("intruded", false).forGetter(StoredPatch::intruded),
+                net.minecraft.nbt.CompoundTag.CODEC.optionalFieldOf("block_entity", new net.minecraft.nbt.CompoundTag())
+                        .forGetter(StoredPatch::blockEntity))
                 .apply(instance, StoredPatch::new));
     }
 
@@ -60,14 +63,14 @@ public final class DreamPatches extends SavedData {
     private DreamPatches(List<StoredPatch> stored) {
         for (StoredPatch patch : stored) {
             byChunk.computeIfAbsent(patch.chunk(), key -> new HashMap<>())
-                    .put(BlockPos.of(patch.pos()), new Patch(patch.state(), patch.intruded()));
+                    .put(BlockPos.of(patch.pos()), new Patch(patch.state(), patch.intruded(), patch.blockEntity().copy()));
         }
     }
 
     private List<StoredPatch> toStored() {
         List<StoredPatch> stored = new ArrayList<>();
         byChunk.forEach((chunkPos, entries) -> entries.forEach((pos, patch) ->
-                stored.add(new StoredPatch(chunkPos, pos.asLong(), patch.state(), patch.intruded()))));
+                stored.add(new StoredPatch(chunkPos, pos.asLong(), patch.state(), patch.intruded(), patch.blockEntity().copy()))));
         return stored;
     }
 
@@ -99,19 +102,26 @@ public final class DreamPatches extends SavedData {
      */
     public void recordRealEdit(ServerLevel level, BlockPos pos, BlockState previous) {
         byChunk.computeIfAbsent(ChunkPos.pack(pos), key -> new HashMap<>())
-                .putIfAbsent(pos.immutable(), new Patch(previous, false));
+                .putIfAbsent(pos.immutable(), new Patch(previous, false, DreamBlockData.capture(level, pos)));
         setDirty();
         DreamPatchSync.markDirty(level, pos);
     }
 
     /**
-     * Writes a dream-only state. This is the intrusion path: the state either becomes air where a
-     * dream block was taken away, or holds the block reality just lost, and an intruded block keeps
-     * the colour it had on the side it came from.
+     * Reads the dream layer's saved block entity data, or the real block entity when unpatched.
      */
+    public net.minecraft.nbt.CompoundTag blockEntityAt(ServerLevel level, BlockPos pos) {
+        Patch patch = forChunkOf(pos).get(pos);
+        return patch == null ? DreamBlockData.capture(level, pos) : patch.blockEntity().copy();
+    }
+
     public void setDreamState(ServerLevel level, BlockPos pos, BlockState state) {
+        setDreamState(level, pos, state, new net.minecraft.nbt.CompoundTag());
+    }
+
+    public void setDreamState(ServerLevel level, BlockPos pos, BlockState state, net.minecraft.nbt.CompoundTag data) {
         byChunk.computeIfAbsent(ChunkPos.pack(pos), key -> new HashMap<>())
-                .put(pos.immutable(), new Patch(state, true));
+                .put(pos.immutable(), new Patch(state, true, data.copy()));
         setDirty();
         DreamPatchSync.markDirty(level, pos);
     }

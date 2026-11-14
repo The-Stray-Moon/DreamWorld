@@ -42,6 +42,7 @@ public class BlubModel extends EntityModel<BlubRenderState> {
     /** Limb speed above which the walk cycle replaces the idle one. */
     private static final float WALK_THRESHOLD = 0.05F;
 
+    private final BlubAnimationPlayer newAnimations = new BlubAnimationPlayer();
     private final KeyframeAnimation idle;
     private final KeyframeAnimation lieDown;
     private final KeyframeAnimation lying;
@@ -95,6 +96,15 @@ public class BlubModel extends EntityModel<BlubRenderState> {
     public void setupAnim(BlubRenderState state) {
         super.setupAnim(state);
         if (state.clips == null) {
+            return;
+        }
+        if (this.newAnimations.apply(this.root(), state.clips, state.resting,
+                state.walkAnimationPos, state.walkAnimationSpeed, state.ageInTicks, state.tamed, state.following)) {
+            state.clips.idle.stop();
+            state.clips.lieDown.stop();
+            state.clips.lying.stop();
+            state.clips.getUp.stop();
+            state.clips.wasResting = false;
             return;
         }
         if (state.resting != state.clips.wasResting) {

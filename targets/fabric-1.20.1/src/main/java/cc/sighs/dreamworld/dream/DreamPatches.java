@@ -33,7 +33,7 @@ public final class DreamPatches extends SavedData {
 
 
     /** {@code intruded} marks a block that an intrusion moved in from the other layer. */
-    public record Patch(BlockState state, boolean intruded) {
+    public record Patch(BlockState state, boolean intruded, CompoundTag blockEntity) {
     }
 
     private final Map<Long, Map<BlockPos, Patch>> byChunk = new HashMap<>();
@@ -66,19 +66,26 @@ public final class DreamPatches extends SavedData {
      */
     public void recordRealEdit(ServerLevel level, BlockPos pos, BlockState previous) {
         byChunk.computeIfAbsent(ChunkPos.asLong(pos), key -> new HashMap<>())
-                .putIfAbsent(pos.immutable(), new Patch(previous, false));
+                .putIfAbsent(pos.immutable(), new Patch(previous, false, DreamBlockData.capture(level, pos)));
         setDirty();
         DreamPatchSync.markDirty(level, pos);
     }
 
     /**
-     * Writes a dream-only state. This is the intrusion path: the state either becomes air where a
-     * dream block was taken away, or holds the block reality just lost, and an intruded block keeps
-     * the colour it had on the side it came from.
+     * Reads the dream layer's saved block entity data, or the real block entity when unpatched.
      */
+    public CompoundTag blockEntityAt(ServerLevel level, BlockPos pos) {
+        Patch patch = forChunkOf(pos).get(pos);
+        return patch == null ? DreamBlockData.capture(level, pos) : patch.blockEntity().copy();
+    }
+
     public void setDreamState(ServerLevel level, BlockPos pos, BlockState state) {
+        setDreamState(level, pos, state, new CompoundTag());
+    }
+
+    public void setDreamState(ServerLevel level, BlockPos pos, BlockState state, CompoundTag data) {
         byChunk.computeIfAbsent(ChunkPos.asLong(pos), key -> new HashMap<>())
-                .put(pos.immutable(), new Patch(state, true));
+                .put(pos.immutable(), new Patch(state, true, data.copy()));
         setDirty();
         DreamPatchSync.markDirty(level, pos);
     }
@@ -95,7 +102,7 @@ public final class DreamPatches extends SavedData {
                 entries.put(BlockPos.of(entry.getLong(ENTRY_POS)), new Patch(
                         NbtUtils.readBlockState(BuiltInRegistries.BLOCK.asLookup(),
                                 entry.getCompound(ENTRY_STATE)),
-                        entry.getBoolean(ENTRY_INTRUDED)));
+                        entry.getBoolean(ENTRY_INTRUDED), DreamBlockData.decode(entry.getCompound(ENTRY_STATE))));
             }
             patches.byChunk.put(chunkTag.getLong("pos"), entries);
         }
@@ -115,7 +122,7 @@ public final class DreamPatches extends SavedData {
             entries.forEach((pos, patch) -> {
                 CompoundTag entry = new CompoundTag();
                 entry.putLong(ENTRY_POS, pos.asLong());
-                entry.put(ENTRY_STATE, NbtUtils.writeBlockState(patch.state()));
+                entry.put(ENTRY_STATE, DreamBlockData.encode(patch.state(), patch.blockEntity()));
                 entry.putBoolean(ENTRY_INTRUDED, patch.intruded());
                 list.add(entry);
             });

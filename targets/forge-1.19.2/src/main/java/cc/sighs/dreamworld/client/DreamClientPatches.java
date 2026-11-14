@@ -37,6 +37,7 @@ public final class DreamClientPatches {
         if (level == null) {
             return;
         }
+        DreamClientBlockData.accept(entries);
         Map<BlockPos, BlockState> patch = new HashMap<>();
         for (DreamPackets.PatchEntry entry : entries) {
             BlockPos pos = BlockPos.of(entry.pos()).immutable();
@@ -162,12 +163,12 @@ public final class DreamClientPatches {
     }
 
     private static void set(ClientLevel level, BlockPos pos, BlockState state) {
-        if (level.getBlockState(pos).equals(state)) {
-            return;
-        }
         applying = true;
         try {
-            level.setBlock(pos, state, Block.UPDATE_ALL);
+            if (!level.getBlockState(pos).equals(state)) {
+                level.setBlock(pos, state, Block.UPDATE_ALL);
+            }
+            DreamClientBlockData.restore(level, pos);
         } finally {
             applying = false;
         }
