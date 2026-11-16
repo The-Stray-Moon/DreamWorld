@@ -39,6 +39,7 @@ public final class BlubClientRenderSmoke {
                 other.setTamed(true);
                 for (var carrier : new BlubEntity[] {adult, other}) {
                     var cow = EntityType.COW.create(level);
+                    cow.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.SCALE).setBaseValue(16);
                     cow.setPose(Pose.SLEEPING);
                     carrier.swallow(cow);
                 }
@@ -69,6 +70,15 @@ public final class BlubClientRenderSmoke {
         if (Math.abs(baby.getModelScale() / adult.getModelScale() - 0.5F) > 0.001) {
             throw new IllegalStateException("Client baby visual scale is not half the carrier's adult scale");
         }
+        for (var blub : new BlubEntity[] {adult, baby}) {
+            var base = blub.getType().getDimensions();
+            if (Math.abs(blub.getBbWidth() - base.width() * blub.getModelScale()) > 0.001
+                    || Math.abs(blub.getBbHeight() - base.height() * blub.getModelScale()) > 0.001
+                    || Math.abs(blub.getBoundingBox().getXsize() - blub.getBbWidth()) > 0.001) {
+                throw new IllegalStateException("Network-synchronized giant Blub collision bounds do not match its model");
+            }
+        }
+        System.out.println("BLUB_HITBOX_SMOKE_PASSED: network-synchronized giant adult and inherited baby bounds match visual scale");
         DreamClientState.setDreaming(true);
         var buffers = minecraft.renderBuffers().bufferSource();
         for (var blub : new BlubEntity[] {adult, baby}) {

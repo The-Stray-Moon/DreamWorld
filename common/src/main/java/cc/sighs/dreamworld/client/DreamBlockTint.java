@@ -101,6 +101,10 @@ public final class DreamBlockTint {
         return apply(PROFILE.get(), red, green, blue);
     }
 
+    public static float[] transformFor(BlockState state, float red, float green, float blue) {
+        return apply(profile(state), red, green, blue);
+    }
+
     /**
      * Tints a fluid colour, keeping its alpha.
      *

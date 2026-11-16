@@ -28,7 +28,6 @@ import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.ai.goal.BreedGoal;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.FollowParentGoal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
@@ -185,7 +184,7 @@ public class BlubEntity extends Rabbit {
     @Override
     protected void registerGoals() {
         this.goalSelector.addGoal(1, new FloatGoal(this));
-        this.goalSelector.addGoal(2, new BreedGoal(this, 0.8D));
+        this.goalSelector.addGoal(2, new BlubBreedGoal(this));
         this.goalSelector.addGoal(3, new BlubTeaGoal(this));
         this.goalSelector.addGoal(4, new BlubFollowOwnerGoal(this));
         this.goalSelector.addGoal(4, new FollowParentGoal(this, 1.1D));
@@ -442,6 +441,20 @@ public class BlubEntity extends Rabbit {
         super.setAge(age);
         if (baby != isBaby()) {
             updateScale();
+        }
+    }
+
+    @Override
+    protected net.minecraft.world.entity.EntityDimensions getDefaultDimensions(Pose pose) {
+        float scale = this.entityData == null ? getAgeScale() : getModelScale();
+        return super.getDefaultDimensions(pose).scale(scale / (getAgeScale() * getScale()));
+    }
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (DATA_SCALE.equals(key)) {
+            refreshDimensions();
         }
     }
 

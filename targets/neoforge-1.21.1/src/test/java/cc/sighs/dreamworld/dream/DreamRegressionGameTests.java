@@ -655,6 +655,134 @@ public class DreamRegressionGameTests {
         helper.succeed();
     }
 
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void oversizedBlubsBreedAtTheirBodyEdges(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var first = DWObjects.BLUB.get().create(level);
+        var second = DWObjects.BLUB.get().create(level);
+        var small = DWObjects.BLUB.get().create(level);
+        var base = helper.absolutePos(new BlockPos(1, 5, 1));
+        try {
+            for (var carrier : new cc.sighs.dreamworld.entity.BlubEntity[] {first, second}) {
+                carrier.setTamed(true);
+                var slime = EntityType.SLIME.create(level);
+                slime.setSize(32, true);
+                slime.setPose(net.minecraft.world.entity.Pose.SLEEPING);
+                helper.assertTrue(carrier.swallow(slime), "Large sleeping creature must be swallowed");
+                carrier.setNoAi(true);
+            }
+            first.setPos(base.getX(), base.getY(), base.getZ());
+            double contact = (first.getBbWidth() + second.getBbWidth()) * 0.5D + 0.2D;
+            second.setPos(base.getX() + contact + 2, base.getY(), base.getZ());
+            level.addFreshEntity(first);
+            level.addFreshEntity(second);
+            first.setInLove(null);
+            second.setInLove(null);
+            var goal = new cc.sighs.dreamworld.entity.BlubBreedGoal(first);
+            helper.assertTrue(goal.canUse(), "Body-based search must find a mate whose center is over eight blocks away");
+            for (int tick = 0; tick < 60 && goal.canContinueToUse(); tick++) goal.tick();
+            helper.assertTrue(first.isInLove() && second.isInLove(), "Separated large bodies must not breed remotely");
+            goal.stop();
+            second.setPos(base.getX() + contact, base.getY(), base.getZ());
+            helper.assertTrue(first.distanceToSqr(second) > 64, "Regression must exercise the vanilla search and breeding distance limits");
+            helper.assertTrue(goal.canUse(), "Touching oversized mates must be found");
+            goal.tick();
+            helper.assertTrue(first.isInLove() && second.isInLove(), "Body contact must not bypass courtship time");
+            for (int tick = 0; tick < 60 && goal.canContinueToUse(); tick++) goal.tick();
+            helper.assertTrue(!first.isInLove() && !second.isInLove() && first.getAge() > 0 && second.getAge() > 0,
+                    "Oversized mates must complete breeding and enter cooldown without center overlap");
+            var children = level.getEntitiesOfClass(cc.sighs.dreamworld.entity.BlubEntity.class,
+                    first.getBoundingBox().inflate(32), cc.sighs.dreamworld.entity.BlubEntity::isBaby);
+            helper.assertTrue(children.size() == 1 && children.getFirst().hasStoredMob(),
+                    "Successful breeding must spawn exactly one baby inheriting the stored species");
+            children.forEach(net.minecraft.world.entity.Entity::discard);
+            goal.stop();
+            first.setAge(0);
+            second.setAge(0);
+            first.setInLove(null);
+            second.setInLove(null);
+            helper.assertTrue(goal.canUse(), "Valid adult mate must be selected again");
+            second.resetLove();
+            helper.assertTrue(!goal.canContinueToUse(), "A mate leaving love mode must stop courtship");
+            goal.stop();
+            first.resetLove();
+            helper.assertTrue(!goal.canUse(), "An animal not in love cannot breed");
+            small.setPos(base.getX() - first.getBbWidth() * 0.5D - small.getBbWidth() * 0.5D - 0.2D,
+                    base.getY(), base.getZ());
+            level.addFreshEntity(small);
+            first.setInLove(null);
+            small.setInLove(null);
+            helper.assertTrue(new cc.sighs.dreamworld.entity.BlubBreedGoal(small).canUse(),
+                    "A small Blub must find a giant mate by its body even when the mate's center is outside the search radius");
+            small.setAge(-24000);
+            helper.assertTrue(!new cc.sighs.dreamworld.entity.BlubBreedGoal(small).canUse(), "Babies cannot start courtship");
+        } finally {
+            first.discard();
+            second.discard();
+            small.discard();
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void inheritedGiantBlubHitboxesMatchVisualScale(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var first = DWObjects.BLUB.get().create(level);
+        var second = DWObjects.BLUB.get().create(level);
+        var observer = DWObjects.BLUB.get().create(level);
+        cc.sighs.dreamworld.entity.BlubEntity child = null;
+        cc.sighs.dreamworld.entity.BlubEntity restored = null;
+        try {
+            for (var parent : new cc.sighs.dreamworld.entity.BlubEntity[] {first, second}) {
+                var slime = EntityType.SLIME.create(level);
+                slime.setSize(32, true);
+                slime.setPose(net.minecraft.world.entity.Pose.SLEEPING);
+                helper.assertTrue(parent.swallow(slime), "Giant parent must swallow its creature");
+            }
+            child = (cc.sighs.dreamworld.entity.BlubEntity) first.getBreedOffspring(level, second);
+            helper.assertTrue(child.isBaby() && child.hasStoredMob(), "Baby must inherit the giant creature");
+            assertBlubHitboxScale(helper, first);
+            assertBlubHitboxScale(helper, child);
+            var data = child.getEntityData().getNonDefaultValues();
+            helper.assertTrue(data != null, "Inherited baby must publish synced dimensions");
+            observer.setAge(child.getAge());
+            observer.getEntityData().assignValues(data);
+            helper.assertTrue(observer.isBaby() && observer.hasStoredMob(), "Observer must receive the inherited baby state");
+            assertBlubHitboxScale(helper, observer);
+            CompoundTag saved = new CompoundTag();
+            child.saveWithoutId(saved);
+            restored = DWObjects.BLUB.get().create(level);
+            restored.load(saved);
+            assertBlubHitboxScale(helper, restored);
+            restored.setAge(0);
+            assertBlubHitboxScale(helper, restored);
+            helper.assertTrue(Math.abs(restored.getBbWidth() / child.getBbWidth() - 2) < 0.001,
+                    "Growing up must double the giant baby's collision width");
+            child.setAge(0);
+            observer.setAge(child.getAge());
+            observer.getEntityData().assignValues(child.getEntityData().packDirty());
+            assertBlubHitboxScale(helper, observer);
+        } finally {
+            first.discard();
+            second.discard();
+            observer.discard();
+            if (child != null) child.discard();
+            if (restored != null) restored.discard();
+        }
+        helper.succeed();
+    }
+
+    private static void assertBlubHitboxScale(GameTestHelper helper, cc.sighs.dreamworld.entity.BlubEntity blub) {
+        var base = blub.getType().getDimensions();
+        helper.assertTrue(Math.abs(blub.getBbWidth() - base.width() * blub.getModelScale()) < 0.001,
+                "Blub collision width must track its full visual scale, including inherited giant contents");
+        helper.assertTrue(Math.abs(blub.getBbHeight() - base.height() * blub.getModelScale()) < 0.001,
+                "Blub collision height must track its full visual scale, including inherited giant contents");
+        helper.assertTrue(Math.abs(blub.getBoundingBox().getXsize() - blub.getBbWidth()) < 0.001
+                        && Math.abs(blub.getBoundingBox().getYsize() - blub.getBbHeight()) < 0.001,
+                "Actual collision bounds must refresh when scale data changes");
+    }
+
     private static ServerPlayer player(GameTestHelper helper) {
         var level = helper.getLevel();
         var profile = new com.mojang.authlib.GameProfile(UUID.randomUUID(), "dream-regression");

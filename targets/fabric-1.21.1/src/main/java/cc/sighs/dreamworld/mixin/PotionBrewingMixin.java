@@ -9,22 +9,11 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/**
- * Dream tea brewing. Vanilla has no data-driven brewing recipe, and Fabric exposes no builder, so
- * the bottle and the powder are recognised at the three query points the brewing stand uses.
- */
 @Mixin(PotionBrewing.class)
 public abstract class PotionBrewingMixin {
     @Inject(method = "isIngredient", at = @At("HEAD"), cancellable = true)
     private void dreamworld$isIngredient(ItemStack stack, CallbackInfoReturnable<Boolean> cir) {
         if (stack.is(DWObjects.DREAM_POWDER.get())) {
-            cir.setReturnValue(true);
-        }
-    }
-
-    @Inject(method = "isInput", at = @At("HEAD"), cancellable = true)
-    private void dreamworld$isInput(ItemStack stack, CallbackInfoReturnable<Boolean> cir) {
-        if (stack.is(Items.GLASS_BOTTLE)) {
             cir.setReturnValue(true);
         }
     }

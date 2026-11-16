@@ -25,7 +25,7 @@ public final class DreamClientPatches {
     private static final Map<Long, Map<BlockPos, BlockState>> PATCHES = new HashMap<>();
     private static final Map<BlockPos, BlockState> REAL_STATES = new HashMap<>();
     /** Positions whose dream block was carried in by an intrusion and therefore keeps its colour. */
-    private static final java.util.Set<BlockPos> INTRUDED = new java.util.HashSet<>();
+    private static final java.util.Set<BlockPos> INTRUDED = java.util.concurrent.ConcurrentHashMap.newKeySet();
     private static boolean applying;
 
     private DreamClientPatches() {

@@ -3,6 +3,9 @@
   "package": "cc.sighs.dreamworld.mixin.client",
   "mixins": [],
   "client": [
+    "SodiumLegacyBlockContextAccess",
+    "SodiumLegacyBlockTintMixin",
+    "SodiumLegacyFluidTintMixin",
     "ClientLevelMixin",
     "ClientLevelPatchMixin",
     "DreamBlockEntityPacketMixin",

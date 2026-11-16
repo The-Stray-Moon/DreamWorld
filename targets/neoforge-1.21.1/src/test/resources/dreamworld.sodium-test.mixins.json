@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "cc.sighs.dreamworld.client.testmixin",
+  "client": ["TerrainTintProbeMixin"],
+  "injectors": {"defaultRequire": 1},
+  "minVersion": "0.8"
+}

@@ -35,6 +35,20 @@
 
 `fabric-26.1` 与 `neoforge-26.1` 需要 JDK 25 和各自的 Gradle 版本，必须独立构建；1.21.1 系需要 JDK 21；1.20.1 及更早的 Forge/Fabric target 使用 JDK 17。
 
+### Sodium 与移植版兼容
+
+梦境方块和水体着色支持可选的 Sodium、Embeddium 和 Rubidium 渲染管线，未安装它们时仍使用原版路径，不需要额外前置。本轮兼容范围为 Minecraft 1.20.1 及以后，不包含 1.18.2、1.19.2 的移植版适配；同一个实例只应安装其中一个渲染器。
+
+实际区块网格验证已通过：
+
+- Fabric 1.20.1 + Sodium 0.5.13。
+- Forge 1.20.1 + Embeddium 0.3.31 / Rubidium 0.7.1。
+- NeoForge 1.21.1 + Sodium 0.6.13 / 0.8.13，或 Embeddium 1.0.15。
+- Fabric 26.1 + Sodium 0.8.12（mc26.1.2 发布包）。
+- NeoForge 26.1.2 + Sodium 0.8.12。
+
+验证覆盖方块/水体入梦着色、醒来恢复、侵入区域保留原色和透明度不变。Fabric 1.21.1 + Sodium 0.8.13 也已通过实际区块渲染验证；已移除酿造 Mixin 对不存在的 `isInput` 的注入，原版与 Sodium 客户端均通过进入存档、完整酿造台梦境茶配方及原版药水配方回归。光影包及所有历史渲染器版本不在实测承诺内。
+
 ### 客户端启动验证
 
 八个 target 都已实际执行 `runClient` 到主菜单。验证命令与构建命令相同，只需把 `build` 换成 `runClient`：

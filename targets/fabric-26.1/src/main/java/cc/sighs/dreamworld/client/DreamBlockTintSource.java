@@ -41,7 +41,7 @@ public final class DreamBlockTintSource implements BlockTintSource {
     @Override
     public int colorInWorld(BlockState state, BlockAndTintGetter level, BlockPos pos) {
         int vanilla = this.wrapped == null ? -1 : this.wrapped.colorInWorld(state, level, pos);
-        if (!DreamClientState.isDreaming() || DreamClientPatches.isIntruded(pos)) {
+        if (level instanceof SodiumTerrainView || !DreamClientState.isDreaming() || DreamClientPatches.isIntruded(pos)) {
             return vanilla;
         }
         float red = ((vanilla >> 16) & 0xFF) / 255.0F;

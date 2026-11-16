@@ -25,7 +25,6 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
-import net.minecraft.world.entity.ai.goal.BreedGoal;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.FollowParentGoal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
@@ -177,7 +176,7 @@ public class BlubEntity extends Rabbit {
     @Override
     protected void registerGoals() {
         this.goalSelector.addGoal(1, new FloatGoal(this));
-        this.goalSelector.addGoal(2, new BreedGoal(this, 0.8D));
+        this.goalSelector.addGoal(2, new BlubBreedGoal(this));
         this.goalSelector.addGoal(3, new BlubTeaGoal(this));
         this.goalSelector.addGoal(4, new BlubFollowOwnerGoal(this));
         this.goalSelector.addGoal(4, new FollowParentGoal(this, 1.1D));

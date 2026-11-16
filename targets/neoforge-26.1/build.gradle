@@ -58,6 +58,7 @@ tasks.register('prepareCommonSources', Sync) {
         exclude 'cc/sighs/dreamworld/client/DWClientPayloadHandler.java'
         exclude 'cc/sighs/dreamworld/client/DreamBlink.java'
         exclude 'cc/sighs/dreamworld/client/DreamBlockTint.java'
+        exclude 'cc/sighs/dreamworld/mixin/client/SodiumBlockContextAccess.java'
         exclude 'cc/sighs/dreamworld/client/DreamBoatControls.java'
         exclude 'cc/sighs/dreamworld/client/DreamBoatTrail.java'
         exclude 'cc/sighs/dreamworld/client/DreamClientPatches.java'

@@ -33,8 +33,9 @@ public final class DreamFluidTintSource implements FluidTintSource {
     @Override
     public int colorInWorld(FluidState state, BlockState blockState, BlockAndTintGetter level,
             BlockPos pos) {
-        return tint(this.wrapped == null ? -1
-                : this.wrapped.colorInWorld(state, blockState, level, pos), pos);
+        int color = this.wrapped == null ? -1
+                : this.wrapped.colorInWorld(state, blockState, level, pos);
+        return level instanceof SodiumTerrainView ? color : tint(color, pos);
     }
 
     @Override
@@ -49,7 +50,8 @@ public final class DreamFluidTintSource implements FluidTintSource {
 
     @Override
     public int colorInWorld(BlockState state, BlockAndTintGetter level, BlockPos pos) {
-        return tint(this.wrapped == null ? -1 : this.wrapped.colorInWorld(state, level, pos), pos);
+        int color = this.wrapped == null ? -1 : this.wrapped.colorInWorld(state, level, pos);
+        return level instanceof SodiumTerrainView ? color : tint(color, pos);
     }
 
     private static int tint(int argb) {

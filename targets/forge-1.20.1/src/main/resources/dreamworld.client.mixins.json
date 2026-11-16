@@ -4,6 +4,9 @@
   "refmap": "dreamworld.refmap.json",
   "mixins": [],
   "client": [
+    "SodiumLegacyBlockContextAccess",
+    "SodiumLegacyBlockTintMixin",
+    "SodiumLegacyFluidTintMixin",
     "ClientLevelMixin",
     "ClientLevelPatchMixin",
     "DreamBlockEntityPacketMixin",
