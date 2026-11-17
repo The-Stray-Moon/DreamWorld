@@ -1,0 +1,26 @@
+tasks.register('verifyProductionMixinMappings') {
+    dependsOn 'compileJava'
+    def refmap = layout.buildDirectory.file('generated/mixins/dreamworld.refmap.json')
+    inputs.file refmap
+    doLast {
+        def mappings = new groovy.json.JsonSlurper().parse(refmap.get().asFile).mappings
+        def required = [
+                'BoatDreamAccessor': ['deltaRotation', 'inputDown', 'status', 'oldStatus'],
+                'DreamMoveAccessor': ['player'],
+                'DreamMiningAccessor': ['player'],
+                'DWLivingEntityAccessor': ['jumping']
+        ]
+        def missing = []
+        required.each { name, fields ->
+            def entry = mappings["cc/sighs/dreamworld/mixin/${name}"]
+            fields.each { field ->
+                if (!entry?.get(field)?.startsWith('f_')) missing.add("${name}.${field}")
+            }
+        }
+        def fluid = mappings['cc/sighs/dreamworld/mixin/client/DreamFluidTintMixin']
+        if (!fluid?.get('tesselate')?.contains(';m_')) missing.add('DreamFluidTintMixin.tesselate')
+        if (!missing.isEmpty()) throw new GradleException("Missing production Mixin mappings: ${missing.join(', ')}")
+    }
+}
+tasks.named('reobfJar').configure { dependsOn 'verifyProductionMixinMappings' }
+tasks.matching { it.name.startsWith('publish') }.configureEach { dependsOn 'verifyProductionMixinMappings' }

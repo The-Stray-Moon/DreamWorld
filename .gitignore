@@ -134,3 +134,4 @@ profiler
 # Publish tokens (publish-all.sh)
 .env
 .refs/
+/.local/

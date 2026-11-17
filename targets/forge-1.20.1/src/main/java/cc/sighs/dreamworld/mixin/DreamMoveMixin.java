@@ -6,12 +6,10 @@ import net.minecraft.network.protocol.PacketUtils;
 import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
 import net.minecraft.network.protocol.game.ServerboundMoveVehiclePacket;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.vehicle.Boat;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -38,28 +36,25 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  */
 @Mixin(ServerGamePacketListenerImpl.class)
 public abstract class DreamMoveMixin {
-    @Shadow
-    public ServerPlayer player;
-
     @Inject(method = "handleMovePlayer", at = @At("HEAD"), cancellable = true)
     private void dreamworld$trustDreamMovement(ServerboundMovePlayerPacket packet, CallbackInfo ci) {
         // Vanilla's own first line, and it has to stay first here too: without it this handler runs
         // on the netty thread while the server ticks the same chunk map, which has already killed a
         // connection with a ConcurrentModificationException.
         PacketUtils.ensureRunningOnSameThread(packet, (ServerGamePacketListenerImpl) (Object) this,
-                this.player.serverLevel());
-        if (!DreamManager.isDreaming(this.player)) {
+                ((DreamMoveAccessor) this).dreamworld$getPlayer().serverLevel());
+        if (!DreamManager.isDreaming(((DreamMoveAccessor) this).dreamworld$getPlayer())) {
             return;
         }
-        cc.sighs.dreamworld.dream.DreamCombat.updateMovement(this.player,
-                packet.getY(this.player.getY()), packet.isOnGround());
-        this.player.absMoveTo(
-                packet.getX(this.player.getX()),
-                packet.getY(this.player.getY()),
-                packet.getZ(this.player.getZ()),
-                packet.getYRot(this.player.getYRot()),
-                packet.getXRot(this.player.getXRot()));
-        this.player.setOnGround(packet.isOnGround());
+        cc.sighs.dreamworld.dream.DreamCombat.updateMovement(((DreamMoveAccessor) this).dreamworld$getPlayer(),
+                packet.getY(((DreamMoveAccessor) this).dreamworld$getPlayer().getY()), packet.isOnGround());
+        ((DreamMoveAccessor) this).dreamworld$getPlayer().absMoveTo(
+                packet.getX(((DreamMoveAccessor) this).dreamworld$getPlayer().getX()),
+                packet.getY(((DreamMoveAccessor) this).dreamworld$getPlayer().getY()),
+                packet.getZ(((DreamMoveAccessor) this).dreamworld$getPlayer().getZ()),
+                packet.getYRot(((DreamMoveAccessor) this).dreamworld$getPlayer().getYRot()),
+                packet.getXRot(((DreamMoveAccessor) this).dreamworld$getPlayer().getXRot()));
+        ((DreamMoveAccessor) this).dreamworld$getPlayer().setOnGround(packet.isOnGround());
         dreamworld$retrack();
         ci.cancel();
     }
@@ -67,8 +62,8 @@ public abstract class DreamMoveMixin {
     @Inject(method = "handleMoveVehicle", at = @At("HEAD"), cancellable = true)
     private void dreamworld$trustDreamVehicle(ServerboundMoveVehiclePacket packet, CallbackInfo ci) {
         PacketUtils.ensureRunningOnSameThread(packet, (ServerGamePacketListenerImpl) (Object) this,
-                this.player.serverLevel());
-        Entity root = this.player.getRootVehicle();
+                ((DreamMoveAccessor) this).dreamworld$getPlayer().serverLevel());
+        Entity root = ((DreamMoveAccessor) this).dreamworld$getPlayer().getRootVehicle();
         if (!(root instanceof Boat boat) || !DreamBoatGate.isDreamBoat(boat)) {
             return;
         }
@@ -80,15 +75,15 @@ public abstract class DreamMoveMixin {
         }
         boat.absMoveTo(packet.getX(), packet.getY(), packet.getZ(), packet.getYRot(),
                 packet.getXRot());
-        boat.positionRider(this.player);
+        boat.positionRider(((DreamMoveAccessor) this).dreamworld$getPlayer());
         dreamworld$retrack();
         ci.cancel();
     }
 
     /** Re-runs the chunk tracking the cancelled handlers would have done. */
     private void dreamworld$retrack() {
-        if (this.player.level() instanceof ServerLevel level) {
-            level.getChunkSource().move(this.player);
+        if (((DreamMoveAccessor) this).dreamworld$getPlayer().level() instanceof ServerLevel level) {
+            level.getChunkSource().move(((DreamMoveAccessor) this).dreamworld$getPlayer());
         }
     }
 }

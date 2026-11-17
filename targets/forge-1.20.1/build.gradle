@@ -261,6 +261,28 @@ tasks.named('compileJava', JavaCompile).configure {
     ]
 }
 
+tasks.register('verifyBoatDreamAccessorRefmap') {
+    dependsOn 'compileJava'
+    inputs.file mixinRefmap
+    doLast {
+        def mappings = new groovy.json.JsonSlurper().parse(mixinRefmap).mappings
+        def boatFields = mappings['cc/sighs/dreamworld/mixin/BoatDreamAccessor']
+        def requiredFields = ['deltaRotation', 'inputDown', 'status', 'oldStatus']
+        def missing = requiredFields.findAll { !boatFields?.containsKey(it) || !boatFields[it].contains('f_') }
+        ['DreamMoveAccessor', 'DreamMiningAccessor', 'DWLivingEntityAccessor'].each { name ->
+            def field = name == 'DWLivingEntityAccessor' ? 'jumping' : 'player'
+            def entry = mappings["cc/sighs/dreamworld/mixin/${name}"]
+            if (!entry?.containsKey(field) || !entry[field].contains('f_')) missing.add("${name}.${field}")
+        }
+        if (!missing.isEmpty()) {
+            throw new GradleException("Mixin accessor refmap is missing production field mappings: ${missing.join(', ')}")
+        }
+    }
+}
+tasks.named('reobfJar').configure {
+    dependsOn 'verifyBoatDreamAccessorRefmap'
+}
+
 tasks.named('processResources', ProcessResources).configure {
     dependsOn 'compileJava'
 }

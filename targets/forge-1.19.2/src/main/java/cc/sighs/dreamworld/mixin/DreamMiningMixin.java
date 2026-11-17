@@ -6,9 +6,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.ServerPlayerGameMode;
 import net.minecraft.world.level.block.state.BlockState;
-import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
 
@@ -30,9 +29,10 @@ import org.spongepowered.asm.mixin.injection.Redirect;
  */
 @Mixin(ServerPlayerGameMode.class)
 public abstract class DreamMiningMixin {
-    @Shadow
-    @Final
-    protected ServerPlayer player;
+    @org.spongepowered.asm.mixin.Unique
+    private ServerPlayer dreamworld$player() {
+        return ((DreamMiningAccessor) this).dreamworld$getPlayer();
+    }
 
     /** Two reads: the delayed destroy target and the block currently being destroyed. */
     @Redirect(
@@ -42,7 +42,7 @@ public abstract class DreamMiningMixin {
             at = @At(value = "INVOKE",
                     target = "Lnet/minecraft/server/level/ServerLevel;getBlockState(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/block/state/BlockState;"))
     private BlockState dreamworld$mineDreamStateWhileTicking(ServerLevel level, BlockPos pos) {
-        return DreamIntrusion.stateForMining(this.player, level, pos);
+        return DreamIntrusion.stateForMining(dreamworld$player(), level, pos);
     }
 
     /**
@@ -57,7 +57,7 @@ public abstract class DreamMiningMixin {
             at = @At(value = "INVOKE",
                     target = "Lnet/minecraft/server/level/ServerLevel;getBlockState(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/block/state/BlockState;"))
     private BlockState dreamworld$mineDreamStateOnAction(ServerLevel level, BlockPos pos) {
-        return DreamIntrusion.stateForMining(this.player, level, pos);
+        return DreamIntrusion.stateForMining(dreamworld$player(), level, pos);
     }
 
     /** One read: the state handed to the break event and the harvest logic. */
@@ -68,6 +68,6 @@ public abstract class DreamMiningMixin {
             at = @At(value = "INVOKE",
                     target = "Lnet/minecraft/server/level/ServerLevel;getBlockState(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/block/state/BlockState;"))
     private BlockState dreamworld$mineDreamStateOnDestroy(ServerLevel level, BlockPos pos) {
-        return DreamIntrusion.stateForMining(this.player, level, pos);
+        return DreamIntrusion.stateForMining(dreamworld$player(), level, pos);
     }
 }

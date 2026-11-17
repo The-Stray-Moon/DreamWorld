@@ -4,6 +4,9 @@
   "package": "cc.sighs.dreamworld.mixin",
   "refmap": "dreamworld.refmap.json",
   "mixins": [
+    "BoatDreamAccessor",
+    "DreamMoveAccessor",
+    "DreamMiningAccessor",
     "BoatDreamMixin",
     "DreamAttackMixin",
     "DreamBoatPlacementMixin",

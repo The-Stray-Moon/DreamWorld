@@ -31,7 +31,6 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -151,14 +150,6 @@ public abstract class BoatDreamMixin implements DreamTunnelBoat {
     /** How deep the boat looks for a place to land, in blocks. */
     private static final int LANDING_SCAN_DEPTH = 48;
 
-    @Shadow
-    private float deltaRotation;
-    @Shadow
-    private boolean inputDown;
-    @Shadow
-    private Boat.Status status;
-    @Shadow
-    private Boat.Status oldStatus;
 
     @Unique
     private int dreamworld$assistTicks;
@@ -232,7 +223,8 @@ public abstract class BoatDreamMixin implements DreamTunnelBoat {
     @Inject(method = "floatBoat", at = @At("HEAD"))
     private void dreamworld$floatOnEntry(CallbackInfo ci) {
         Boat boat = (Boat) (Object) this;
-        if (this.status != Boat.Status.IN_WATER || this.oldStatus == Boat.Status.IN_WATER) {
+        if (((BoatDreamAccessor) this).dreamworld$getStatus() != Boat.Status.IN_WATER
+                || ((BoatDreamAccessor) this).dreamworld$getOldStatus() == Boat.Status.IN_WATER) {
             return;
         }
         if (!dreamworld$isDreamRider(boat.getControllingPassenger())) {
@@ -315,8 +307,9 @@ public abstract class BoatDreamMixin implements DreamTunnelBoat {
             return;
         }
         if (dreamworld$inTunnel) {
-            this.deltaRotation = 0.0F;
-            if (this.inputDown) {
+            BoatDreamAccessor accessor = (BoatDreamAccessor) this;
+            accessor.dreamworld$setDeltaRotation(0.0F);
+            if (accessor.dreamworld$isInputDown()) {
                 // Backing up has no meaning inside a tunnel: the oars just brake the boat.
                 boat.setDeltaMovement(Vec3.ZERO);
                 return;
@@ -324,7 +317,9 @@ public abstract class BoatDreamMixin implements DreamTunnelBoat {
             dreamworld$tunnelStartThrust(boat);
             return;
         }
-        this.deltaRotation = Mth.clamp(this.deltaRotation, -DREAM_MAX_TURN, DREAM_MAX_TURN);
+        BoatDreamAccessor accessor = (BoatDreamAccessor) this;
+        accessor.dreamworld$setDeltaRotation(Mth.clamp(accessor.dreamworld$getDeltaRotation(),
+                -DREAM_MAX_TURN, DREAM_MAX_TURN));
     }
 
     /**

@@ -32,7 +32,7 @@ public abstract class DreamSunMixin {
     @Redirect(method = "renderSky",
             at = @At(value = "INVOKE", target = DRAW_WITH_SHADER, ordinal = 0),
             slice = @Slice(from = @At(value = "INVOKE", target = BIND_TEXTURE)))
-    private static void dreamworld$hideSun(BufferBuilder.RenderedBuffer mesh) {
+    private void dreamworld$hideSun(BufferBuilder.RenderedBuffer mesh) {
         if (DreamClientState.isDreaming()) {
             mesh.release();
             return;

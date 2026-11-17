@@ -279,3 +279,4 @@ tasks.named('processResources', ProcessResources).configure {
 tasks.named('jar', Jar).configure {
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 }
+apply from: file('../../gradle/target-conventions/verify-forge-mixin-fields.gradle')

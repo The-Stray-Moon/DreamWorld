@@ -31,7 +31,7 @@ public abstract class DreamFluidTintMixin {
                     + "Lnet/minecraft/world/level/BlockAndTintGetter;"
                     + "Lnet/minecraft/core/BlockPos;)I";
 
-    @Redirect(method = "tesselate", at = @At(value = "INVOKE", target = GET_TINT_COLOR), remap = false)
+    @Redirect(method = "tesselate", at = @At(value = "INVOKE", target = GET_TINT_COLOR, remap = false))
     private int dreamworld$tintFluid(IClientFluidTypeExtensions extensions, FluidState fluidState,
             BlockAndTintGetter level, BlockPos pos) {
         int colour = extensions.getTintColor(fluidState, level, pos);
