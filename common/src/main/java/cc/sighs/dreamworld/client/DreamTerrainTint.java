@@ -8,7 +8,7 @@ public final class DreamTerrainTint {
     }
 
     public static int block(int argb, BlockState state, BlockPos pos) {
-        if (!DreamClientState.isDreaming() || pos == null || DreamClientPatches.isIntruded(pos)) {
+        if (!DreamTransition.visualDreaming() || pos == null || DreamClientPatches.isIntruded(pos)) {
             return argb;
         }
         float[] rgb = DreamBlockTint.transformFor(state, ((argb >>> 16) & 255) / 255.0F,
@@ -18,7 +18,7 @@ public final class DreamTerrainTint {
     }
 
     public static int water(int argb, BlockPos pos) {
-        return DreamClientState.isDreaming() && pos != null && !DreamClientPatches.isIntruded(pos)
+        return DreamTransition.visualDreaming() && pos != null && !DreamClientPatches.isIntruded(pos)
                 ? DreamBlockTint.tintFluid(argb) : argb;
     }
 

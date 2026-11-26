@@ -1,0 +1,31 @@
+{
+  "blend": {
+    "func": "add",
+    "srcrgb": "one",
+    "dstrgb": "zero"
+  },
+  "vertex": "blit",
+  "fragment": "dream_filter",
+  "attributes": [ "Position" ],
+  "samplers": [
+    { "name": "DiffuseSampler" },
+    { "name": "DepthSampler" }
+  ],
+  "uniforms": [
+    { "name": "ProjMat",      "type": "matrix4x4", "count": 16, "values": [ 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0 ] },
+    { "name": "OutSize",      "type": "float",     "count": 2,  "values": [ 1.0, 1.0 ] },
+    { "name": "InvProjMat",   "type": "matrix4x4", "count": 16, "values": [ 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0 ] },
+    { "name": "CameraPos",    "type": "float",     "count": 3,  "values": [ 0.0, 0.0, 0.0 ] },
+    { "name": "CameraRight",  "type": "float",     "count": 3,  "values": [ 1.0, 0.0, 0.0 ] },
+    { "name": "CameraUp",     "type": "float",     "count": 3,  "values": [ 0.0, 1.0, 0.0 ] },
+    { "name": "CameraForward","type": "float",     "count": 3,  "values": [ 0.0, 0.0, -1.0 ] },
+    { "name": "PlanePoint",   "type": "float",     "count": 3,  "values": [ 0.0, 0.0, 0.0 ] },
+    { "name": "PlaneNormal",  "type": "float",     "count": 3,  "values": [ 0.0, 0.0, 1.0 ] },
+    { "name": "DreamSide",    "type": "float",     "count": 1,  "values": [ 1.0 ] },
+    { "name": "Simulation",   "type": "float",     "count": 1,  "values": [ 0.0 ] },
+    { "name": "Glow",         "type": "float",     "count": 1,  "values": [ 0.0 ] },
+    { "name": "PaletteSwap",  "type": "float",     "count": 1,  "values": [ 0.0 ] },
+    { "name": "SkyDistance",  "type": "float",     "count": 1,  "values": [ 128.0 ] },
+    { "name": "Clock",        "type": "float",     "count": 1,  "values": [ 0.0 ] }
+  ]
+}

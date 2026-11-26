@@ -1,5 +1,7 @@
 package cc.sighs.dreamworld.mixin.client;
 
+import cc.sighs.dreamworld.client.DreamTransition;
+
 import cc.sighs.dreamworld.client.DreamClientState;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.world.level.Level;
@@ -40,7 +42,7 @@ public abstract class DreamWeatherMixin {
 
     /** True only for the client level the dreaming local player is standing in. */
     private boolean dreamworld$dreamingOnThisLevel() {
-        return DreamClientState.isDreaming() && ((Object) this) instanceof ClientLevel level
+        return DreamTransition.visualDreaming() && ((Object) this) instanceof ClientLevel level
                 && level == net.minecraft.client.Minecraft.getInstance().level;
     }
 }

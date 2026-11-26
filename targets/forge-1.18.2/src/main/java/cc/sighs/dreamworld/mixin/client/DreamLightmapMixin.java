@@ -1,5 +1,7 @@
 package cc.sighs.dreamworld.mixin.client;
 
+import cc.sighs.dreamworld.client.DreamTransition;
+
 import cc.sighs.dreamworld.client.DreamClientState;
 import cc.sighs.dreamworld.spi.DreamPlatform;
 import net.minecraft.client.renderer.LightTexture;
@@ -33,7 +35,7 @@ public abstract class DreamLightmapMixin {
                             + "(Lnet/minecraft/world/level/Level;I)F",
                     ordinal = 0))
     private float dreamworld$ambientSkyLight(LightTexture self, Level level, int skyLight) {
-        int effective = DreamClientState.isDreaming()
+        int effective = DreamTransition.visualDreaming()
                 ? Math.max(skyLight, DreamPlatform.get().config().ambientSkyLight())
                 : skyLight;
         return level.dimensionType().brightness(effective);

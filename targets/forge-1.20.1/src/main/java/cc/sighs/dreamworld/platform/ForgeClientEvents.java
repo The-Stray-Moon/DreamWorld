@@ -7,8 +7,10 @@ import cc.sighs.dreamworld.client.DreamBoatControls;
 import cc.sighs.dreamworld.client.DreamBoatTrail;
 import cc.sighs.dreamworld.client.DreamChunkEvents;
 import cc.sighs.dreamworld.client.DreamEntityVisibility;
+import cc.sighs.dreamworld.client.DreamFilter;
 import cc.sighs.dreamworld.client.DreamHud;
 import cc.sighs.dreamworld.client.DreamTooltips;
+import cc.sighs.dreamworld.client.DreamTransitionSound;
 import cc.sighs.dreamworld.client.DreamVisuals;
 import cc.sighs.dreamworld.client.DreamWeather;
 import cc.sighs.dreamworld.client.entity.BlubModel;
@@ -62,6 +64,11 @@ public final class ForgeClientEvents {
     @SubscribeEvent
     public static void onRenderLevelStage(RenderLevelStageEvent event) {
         if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_LEVEL) {
+            // Warm the chain while the level renders, so the dream state packet never has to compile
+            // a shader. The finished level is filtered first, then the blink (when the plane is
+            // unavailable) is free to blur the same frame.
+            DreamFilter.prewarm();
+            DreamFilter.render(event.getPartialTick(), event.getCamera());
             DreamBlink.renderLevel(event.getPartialTick());
         } else if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) {
             DreamVisuals.render(event.getCamera(), event.getPoseStack());
@@ -148,6 +155,10 @@ public final class ForgeClientEvents {
 
     /** Mod-bus client registrations, called from the mod constructor on the physical client. */
     public static void registerModBus(net.minecraftforge.eventbus.api.IEventBus modBus) {
+        // Installs the filter as the transition renderer before the first dream state packet can
+        // arrive; without it the shared code falls back to the plain blink.
+        DreamFilter.install();
+        DreamTransitionSound.install();
         modBus.addListener(ForgeClientEvents::registerParticleProviders);
         modBus.addListener(ForgeClientEvents::registerEntityRenderers);
         modBus.addListener(ForgeClientEvents::registerLayerDefinitions);
@@ -170,5 +181,6 @@ public final class ForgeClientEvents {
 
     private static void onRegisterReloadListeners(RegisterClientReloadListenersEvent event) {
         event.registerReloadListener(DreamBlink.reloadListener());
+        event.registerReloadListener(DreamFilter.reloadListener());
     }
 }

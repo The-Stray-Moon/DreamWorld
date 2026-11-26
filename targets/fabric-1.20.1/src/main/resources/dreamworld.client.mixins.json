@@ -8,6 +8,7 @@
     "SodiumLegacyFluidTintMixin",
     "ClientLevelMixin",
     "ClientLevelPatchMixin",
+    "PostChainAccessor",
     "DreamBlockEntityPacketMixin",
     "ModelBlockRendererMixin",
     "BlockRenderDispatcherMixin",

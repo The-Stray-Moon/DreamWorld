@@ -166,6 +166,18 @@ dependencies {
     testImplementation platform('org.junit:junit-bom:5.10.2')
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testImplementation 'com.google.code.gson:gson:2.10.1'
+
+    // Optional local test mods. A production Forge jar dropped into libs/ is deobfuscated for the
+    // dev runtime; the Fabric AutoJS jar in the same folder is deliberately not matched.
+    def autojsForge = file('libs/AutoJS-forge-1.20.1-1.0.1.jar')
+    if (autojsForge.exists()) {
+        implementation fg.deobf(autojsForge)
+    }
+    // AutoJS declares Rhino as a required dependency; it is not shaded into the AutoJS jar.
+    def rhinoForge = file('libs/rhino-forge-2001.2.2-build.17.jar')
+    if (rhinoForge.exists()) {
+        implementation fg.deobf(rhinoForge)
+    }
 }
 
 tasks.named('processResources', ProcessResources).configure {

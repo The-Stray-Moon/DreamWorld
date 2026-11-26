@@ -16,12 +16,66 @@ if (selectedTarget != null && !targetBuilds.containsKey(selectedTarget)) {
     throw new GradleException("Unknown target '${selectedTarget}'. Available targets: ${targetBuilds.keySet().join(', ')}")
 }
 
+// NeoForge targets in this checkout resolve dependencies through the environment's local proxy and
+// trust the JDK 17 cacerts; see the "NeoForge local proxy and SSL" section of AGENT.md. The same
+// settings are in
+// the two NeoForge gradle.properties files, so a direct target build works without this block; the
+// block keeps the root `-Ptarget=neoforge-... build` path consistent. On another machine comment
+// this block and the `if (targetName.startsWith('neoforge-'))` branch below.
+def neoforgeProxyArguments = [
+        '-Dhttp.proxyHost=127.0.0.1',
+        '-Dhttp.proxyPort=8080',
+        '-Dhttps.proxyHost=127.0.0.1',
+        '-Dhttps.proxyPort=8080',
+        '-Djavax.net.ssl.trustStore=E:\\java\\jdk-17\\lib\\security\\cacerts',
+        '-Djavax.net.ssl.trustStorePassword=changeit',
+]
+
 targetBuilds.each { targetName, targetBuild ->
+    def arguments = ['cmd', '/c', "${rootDir.absolutePath}\\gradlew.bat",
+                     '-p', targetBuild.directory.replace('/', '\\')]
+    if (targetName.startsWith('neoforge-')) {
+        arguments.addAll(neoforgeProxyArguments)
+    }
+    arguments.addAll(['build', '--console', 'plain', '--no-daemon'])
     tasks.register(targetBuild.task, Exec) {
         group = 'build'
         description = "Builds ${targetName} in its independent Gradle project."
         workingDir rootDir
-        commandLine 'cmd', '/c', "${rootDir.absolutePath}\\gradlew.bat", '-p', targetBuild.directory.replace('/', '\\'), 'build', '--console', 'plain', '--no-daemon'
+        commandLine arguments
+    }
+}
+
+// Client launches of the quick root entry point. Each one uses the target's own wrapper and
+// working directory, so the Gradle version and JDK requirements of that target still apply.
+//
+// The 1.20.1 client resolves dependencies through the local HTTP proxy in this environment;
+// Gradle reads -Dhttp(s).proxyHost/Port from the command line. Remove the proxy flag on a
+// machine that does not run that proxy (the proxy applies to this launch task only, so the
+// target's CI build is unaffected).
+def localProxyArguments = [
+        '-Dhttp.proxyHost=127.0.0.1',
+        '-Dhttp.proxyPort=8080',
+        '-Dhttps.proxyHost=127.0.0.1',
+        '-Dhttps.proxyPort=8080',
+]
+
+def clientRuns = [
+        'run1.20.1forge': [directory: 'targets/forge-1.20.1', proxy: true],
+]
+
+clientRuns.each { name, run ->
+    def targetDir = file(run.directory)
+    def arguments = [new File(targetDir, 'gradlew.bat').absolutePath]
+    if (run.proxy) {
+        arguments.addAll(localProxyArguments)
+    }
+    arguments.addAll(['runClient', '--console', 'plain', '--no-daemon'])
+    tasks.register(name, Exec) {
+        group = 'run'
+        description = "Runs the ${run.directory} client."
+        workingDir targetDir
+        commandLine(['cmd', '/c'] + arguments)
     }
 }
 

@@ -1,5 +1,7 @@
 package cc.sighs.dreamworld.mixin.client;
 
+import cc.sighs.dreamworld.client.DreamTransition;
+
 import cc.sighs.dreamworld.client.DreamClientState;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.BufferUploader;
@@ -32,7 +34,7 @@ public abstract class DreamSunMixin {
                     target = "Lnet/minecraft/client/renderer/LevelRenderer;SUN_LOCATION:"
                             + "Lnet/minecraft/resources/ResourceLocation;")))
     private void dreamworld$hideSun(BufferBuilder buffer) {
-        if (DreamClientState.isDreaming()) {
+        if (DreamTransition.visualDreaming()) {
             return;
         }
         BufferUploader.end(buffer);

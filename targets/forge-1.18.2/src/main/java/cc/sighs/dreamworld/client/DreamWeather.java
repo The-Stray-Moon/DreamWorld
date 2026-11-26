@@ -39,7 +39,7 @@ public final class DreamWeather {
         if (level == null || minecraft.player == null || minecraft.isPaused()) {
             return;
         }
-        if (!DreamClientState.isDreaming()) {
+        if (!DreamTransition.visualDreaming()) {
             return;
         }
         int petals = isStormy(level) ? PETALS_PER_TICK_STORM : PETALS_PER_TICK_CLEAR;

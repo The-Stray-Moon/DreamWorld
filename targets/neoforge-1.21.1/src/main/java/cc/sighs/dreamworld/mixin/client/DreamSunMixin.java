@@ -1,5 +1,7 @@
 package cc.sighs.dreamworld.mixin.client;
 
+import cc.sighs.dreamworld.client.DreamTransition;
+
 import cc.sighs.dreamworld.client.DreamClientState;
 import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.MeshData;
@@ -34,7 +36,7 @@ public abstract class DreamSunMixin {
             at = @At(value = "INVOKE", target = DRAW_WITH_SHADER, ordinal = 0),
             slice = @Slice(from = @At(value = "INVOKE", target = BIND_TEXTURE)))
     private void dreamworld$hideSun(MeshData mesh) {
-        if (DreamClientState.isDreaming()) {
+        if (DreamTransition.visualDreaming()) {
             mesh.close();
             return;
         }

@@ -6,8 +6,10 @@ import cc.sighs.dreamworld.client.DWClientPayloadHandler;
 import cc.sighs.dreamworld.client.DreamBlink;
 import cc.sighs.dreamworld.client.DreamBoatTrail;
 import cc.sighs.dreamworld.client.DreamChunkEvents;
+import cc.sighs.dreamworld.client.DreamFilter;
 import cc.sighs.dreamworld.client.DreamHud;
 import cc.sighs.dreamworld.client.DreamTooltips;
+import cc.sighs.dreamworld.client.DreamTransitionSound;
 import cc.sighs.dreamworld.client.DreamVisuals;
 import cc.sighs.dreamworld.client.DreamWeather;
 import cc.sighs.dreamworld.client.entity.BlubModel;
@@ -41,6 +43,10 @@ public final class FabricClientEvents {
     }
 
     public static void register() {
+        // Installs the plane as the transition renderer before the first dream state packet; without
+        // it the shared code falls back to the plain blink.
+        DreamFilter.install();
+        DreamTransitionSound.install();
         ClientTickEvents.START_CLIENT_TICK.register(client -> DreamChunkEvents.onClientTickPre());
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             DreamChunkEvents.onClientTick();
@@ -52,8 +58,11 @@ public final class FabricClientEvents {
 
         WorldRenderEvents.AFTER_TRANSLUCENT.register(context ->
                 DreamVisuals.render(context.camera()));
-        WorldRenderEvents.LAST.register(context ->
-                DreamBlink.renderLevel(context.tickDelta()));
+        WorldRenderEvents.LAST.register(context -> {
+            DreamFilter.prewarm();
+            DreamFilter.render(context.tickDelta(), context.camera());
+            DreamBlink.renderLevel(context.tickDelta());
+        });
         HudRenderCallback.EVENT.register((graphics, delta) -> {
             DreamBlink.renderGui(graphics);
         });
@@ -86,6 +95,26 @@ public final class FabricClientEvents {
                     @Override
                     public ResourceLocation getFabricId() {
                         return new ResourceLocation(DreamWorld.MOD_ID, "blink");
+                    }
+
+                    @Override
+                    public CompletableFuture<Void> reload(
+                            net.minecraft.server.packs.resources.PreparableReloadListener.PreparationBarrier synchronizer,
+                            ResourceManager manager, ProfilerFiller prepareProfiler,
+                            ProfilerFiller applyProfiler, Executor backgroundExecutor,
+                            Executor gameExecutor) {
+                        return delegate.reload(synchronizer, manager, prepareProfiler,
+                                applyProfiler, backgroundExecutor, gameExecutor);
+                    }
+                });
+        ResourceManagerHelper.get(PackType.CLIENT_RESOURCES).registerReloadListener(
+                new IdentifiableResourceReloadListener() {
+                    private final net.minecraft.server.packs.resources.PreparableReloadListener delegate =
+                            DreamFilter.reloadListener();
+
+                    @Override
+                    public ResourceLocation getFabricId() {
+                        return new ResourceLocation(DreamWorld.MOD_ID, "filter");
                     }
 
                     @Override

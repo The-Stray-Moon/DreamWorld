@@ -1,6 +1,5 @@
 package cc.sighs.dreamworld.client;
 
-import cc.sighs.dreamworld.client.DreamClientState;
 import cc.sighs.dreamworld.spi.DreamPlatform;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -40,7 +39,7 @@ public final class DreamWeather {
         if (level == null || minecraft.player == null || minecraft.isPaused()) {
             return;
         }
-        if (!DreamClientState.isDreaming()) {
+        if (!DreamTransition.visualDreaming()) {
             return;
         }
         int petals = isStormy(level) ? PETALS_PER_TICK_STORM : PETALS_PER_TICK_CLEAR;

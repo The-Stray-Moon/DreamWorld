@@ -3,6 +3,7 @@
   "package": "cc.sighs.dreamworld.mixin.client",
   "mixins": [],
   "client": [
+    "PostChainAccessor",
     "SodiumBlockContextAccess",
     "SodiumBlockTintMixin",
     "SodiumFluidTintMixin",

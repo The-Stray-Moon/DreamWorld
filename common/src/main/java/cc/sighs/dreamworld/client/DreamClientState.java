@@ -125,6 +125,7 @@ public final class DreamClientState {
      */
     public static void reset() {
         DreamClientBlockData.reset();
+        DreamTransition.reset();
         dreaming = false;
         dreamStateKnown = false;
         realAnchorBound = false;

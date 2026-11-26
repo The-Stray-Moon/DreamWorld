@@ -3,6 +3,8 @@ package cc.sighs.dreamworld.platform;
 import cc.sighs.dreamworld.DWObjects;
 import cc.sighs.dreamworld.DreamWorld;
 import cc.sighs.dreamworld.client.DreamBlink;
+import cc.sighs.dreamworld.client.DreamFilter;
+import cc.sighs.dreamworld.client.DreamTransitionSound;
 import cc.sighs.dreamworld.client.entity.BlubModel;
 import cc.sighs.dreamworld.client.entity.BlubRenderer;
 import cc.sighs.dreamworld.client.entity.DreamSpearRenderer;
@@ -41,6 +43,11 @@ public final class ForgeClientRegistry {
 
     @SubscribeEvent
     public static void onRegisterReloadListeners(RegisterClientReloadListenersEvent event) {
+        // The filter must be installed before the first dream state packet can arrive; this event
+        // runs during client setup, early enough.
+        DreamFilter.install();
+        DreamTransitionSound.install();
         event.registerReloadListener(DreamBlink.reloadListener());
+        event.registerReloadListener(DreamFilter.reloadListener());
     }
 }

@@ -160,6 +160,8 @@ targets/<name>/.../client/
 
 ## 验证矩阵
 
+> 本节的 `clean build` 矩阵属于**编译验证**，只在按 [AGENT.md](../AGENT.md)「验证策略」升级并得到用户明确同意后执行。日常与提交前的门禁是静态验证：在仓库根运行 `python tools/verify.py`，检查集见 [tools/README.md](../tools/README.md)。
+
 | Job | 目录 | Gradle JVM | 必须执行 |
 | --- | --- | --- | --- |
 | Forge 1.20.1 | `targets/forge-1.20.1` | JDK 17 | `./gradlew clean build` |

@@ -125,6 +125,7 @@ logs/
 /.tmp/
 /.codex_tmp/
 node_modules/
+__pycache__/
 
 # Avoid ignoring Gradle wrapper jar file (.jar files are usually ignored)
 !gradle-wrapper.jar

@@ -1,5 +1,7 @@
 package cc.sighs.dreamworld.mixin.client;
 
+import cc.sighs.dreamworld.client.DreamTransition;
+
 import cc.sighs.dreamworld.client.DreamBlockTint;
 import cc.sighs.dreamworld.client.DreamClientPatches;
 import cc.sighs.dreamworld.client.DreamClientState;
@@ -34,7 +36,7 @@ public abstract class DreamFluidTintMixin {
     private int dreamworld$tintFluid(FluidAttributes attributes, BlockAndTintGetter level,
             BlockPos pos) {
         int colour = attributes.getColor(level, pos);
-        if (!DreamClientState.isDreaming() || DreamClientPatches.isIntruded(pos)) {
+        if (!DreamTransition.visualDreaming() || DreamClientPatches.isIntruded(pos)) {
             return colour;
         }
         return DreamBlockTint.tintFluid(colour);

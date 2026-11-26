@@ -6,6 +6,7 @@ import cc.sighs.dreamworld.client.DreamBoatControls;
 import cc.sighs.dreamworld.client.DreamBoatTrail;
 import cc.sighs.dreamworld.client.DreamChunkEvents;
 import cc.sighs.dreamworld.client.DreamEntityVisibility;
+import cc.sighs.dreamworld.client.DreamFilter;
 import cc.sighs.dreamworld.client.DreamHud;
 import cc.sighs.dreamworld.client.DreamTooltips;
 import cc.sighs.dreamworld.client.DreamVisuals;
@@ -48,8 +49,10 @@ public final class ForgeClientEvents {
     @SubscribeEvent
     public static void onRenderLevelStage(RenderLevelStageEvent event) {
         // 1.19.2 has no AFTER_LEVEL stage; AFTER_WEATHER is the last point the level is still
-        // being drawn and the GUI has not started, which is exactly the blink's slot.
+        // being drawn and the GUI has not started, which is exactly the filter's slot.
         if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_WEATHER) {
+            DreamFilter.prewarm();
+            DreamFilter.render(event.getPartialTick(), event.getCamera());
             DreamBlink.renderLevel(event.getPartialTick());
         } else if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) {
             DreamVisuals.render(event.getCamera(), event.getPoseStack());

@@ -7,8 +7,10 @@ import cc.sighs.dreamworld.client.DreamBoatControls;
 import cc.sighs.dreamworld.client.DreamBoatTrail;
 import cc.sighs.dreamworld.client.DreamChunkEvents;
 import cc.sighs.dreamworld.client.DreamEntityVisibility;
+import cc.sighs.dreamworld.client.DreamFilter;
 import cc.sighs.dreamworld.client.DreamHud;
 import cc.sighs.dreamworld.client.DreamTooltips;
+import cc.sighs.dreamworld.client.DreamTransitionSound;
 import cc.sighs.dreamworld.client.DreamVisuals;
 import cc.sighs.dreamworld.client.DreamWeather;
 import cc.sighs.dreamworld.client.entity.BlubModel;
@@ -63,7 +65,11 @@ public final class ForgeClientEvents {
 
     @SubscribeEvent
     public static void onRenderLevelStage(RenderLevelStageEvent event) {
-        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) {
+        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_WEATHER) {
+            // AFTER_WEATHER is the last world stage before the hand and the GUI in 1.18.2.
+            DreamFilter.prewarm();
+            DreamFilter.render(event.getPartialTick(), event.getCamera());
+        } else if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) {
             DreamVisuals.render(event.getCamera(), event.getPoseStack());
         }
     }
@@ -178,7 +184,11 @@ public final class ForgeClientEvents {
 
         @SubscribeEvent
         public static void onRegisterReloadListeners(RegisterClientReloadListenersEvent event) {
+            // Client setup runs before the first dream state packet; installing here is early enough.
+            DreamFilter.install();
+            DreamTransitionSound.install();
             event.registerReloadListener(DreamBlink.reloadListener());
+            event.registerReloadListener(DreamFilter.reloadListener());
         }
     }
 }

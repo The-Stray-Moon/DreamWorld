@@ -1,5 +1,7 @@
 package cc.sighs.dreamworld.mixin.client;
 
+import cc.sighs.dreamworld.client.DreamTransition;
+
 import cc.sighs.dreamworld.client.DreamClientState;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.BufferUploader;
@@ -33,7 +35,7 @@ public abstract class DreamSunMixin {
             at = @At(value = "INVOKE", target = DRAW_WITH_SHADER, ordinal = 0),
             slice = @Slice(from = @At(value = "INVOKE", target = BIND_TEXTURE)))
     private void dreamworld$hideSun(BufferBuilder.RenderedBuffer mesh) {
-        if (DreamClientState.isDreaming()) {
+        if (DreamTransition.visualDreaming()) {
             mesh.release();
             return;
         }
@@ -44,13 +46,13 @@ public abstract class DreamSunMixin {
     @Redirect(method = "renderSky",
             at = @At(value = "INVOKE", target = GET_TIME_OF_DAY, ordinal = 0))
     private float dreamworld$sunriseNoon(ClientLevel level, float partialTick) {
-        return DreamClientState.isDreaming() ? 0.0F : level.getTimeOfDay(partialTick);
+        return DreamTransition.visualDreaming() ? 0.0F : level.getTimeOfDay(partialTick);
     }
 
     /** Sun and moon angle: the call at offset 592 in {@code renderSky}. */
     @Redirect(method = "renderSky",
             at = @At(value = "INVOKE", target = GET_TIME_OF_DAY, ordinal = 1))
     private float dreamworld$celestialNoon(ClientLevel level, float partialTick) {
-        return DreamClientState.isDreaming() ? 0.0F : level.getTimeOfDay(partialTick);
+        return DreamTransition.visualDreaming() ? 0.0F : level.getTimeOfDay(partialTick);
     }
 }

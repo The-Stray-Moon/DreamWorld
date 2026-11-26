@@ -76,7 +76,9 @@ public final class DreamBlockTint {
      */
     public static void begin(BlockState state, BlockPos pos) {
         DEPTH.set(DEPTH.get() + 1);
-        boolean tintable = DreamClientState.isDreaming() && !DreamClientPatches.isIntruded(pos);
+        // The sweep keeps the baked palette on the old layer until the filter has covered the
+        // screen, so the swap happens under the cover instead of on the first packet.
+        boolean tintable = DreamTransition.visualDreaming() && !DreamClientPatches.isIntruded(pos);
         TINTABLE.set(tintable);
         PROFILE.set(tintable ? profile(state) : NEUTRAL);
     }
@@ -193,12 +195,12 @@ public final class DreamBlockTint {
 
     /** {@return the hue the terrain draws with, honouring the palette swap switch} */
     private static float terrainHue() {
-        return DreamClientState.isPaletteSwapped() ? WATER_HUE : BLOCK_HUE;
+        return DreamTransition.visualPaletteSwapped() ? WATER_HUE : BLOCK_HUE;
     }
 
     /** {@return the hue the water draws with, honouring the palette swap switch} */
     private static float waterHue() {
-        return DreamClientState.isPaletteSwapped() ? BLOCK_HUE : WATER_HUE;
+        return DreamTransition.visualPaletteSwapped() ? BLOCK_HUE : WATER_HUE;
     }
 
     /**

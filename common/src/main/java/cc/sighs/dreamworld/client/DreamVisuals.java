@@ -59,7 +59,7 @@ public final class DreamVisuals {
     }
 
     public static void render(Camera camera) {
-        if (!DreamClientState.isDreaming() || Minecraft.getInstance().level == null) {
+        if (!DreamTransition.visualDreaming() || Minecraft.getInstance().level == null) {
             return;
         }
         renderTunnels(camera);

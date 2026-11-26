@@ -1,5 +1,7 @@
 package cc.sighs.dreamworld.mixin.client;
 
+import cc.sighs.dreamworld.client.DreamTransition;
+
 import cc.sighs.dreamworld.client.DreamBlockTint;
 import cc.sighs.dreamworld.client.DreamClientState;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -21,7 +23,7 @@ public abstract class ClientLevelMixin {
 
     @Inject(method = "getSkyDarken(F)F", at = @At("HEAD"), cancellable = true)
     private void dreamworld$forceDaylight(float partialTick, CallbackInfoReturnable<Float> cir) {
-        if (DreamClientState.isDreaming()) {
+        if (DreamTransition.visualDreaming()) {
             // 1.0 is the brightest value; the lightmap uses it as the daylight factor.
             cir.setReturnValue(1.0F);
         }
@@ -29,7 +31,7 @@ public abstract class ClientLevelMixin {
 
     @Inject(method = "getSkyColor(Lnet/minecraft/world/phys/Vec3;F)Lnet/minecraft/world/phys/Vec3;", at = @At("HEAD"), cancellable = true)
     private void dreamworld$dreamSkyColor(Vec3 position, float partialTick, CallbackInfoReturnable<Vec3> cir) {
-        if (DreamClientState.isDreaming()) {
+        if (DreamTransition.visualDreaming()) {
             // Built from the palette rather than from the constant, so swapping the palettes recolours
             // the sky along with the water instead of leaving a stale blue overhead.
             cir.setReturnValue(DreamBlockTint.skyColor());
@@ -38,7 +40,7 @@ public abstract class ClientLevelMixin {
 
     @Inject(method = "getStarBrightness(F)F", at = @At("HEAD"), cancellable = true)
     private void dreamworld$hideStars(float partialTick, CallbackInfoReturnable<Float> cir) {
-        if (DreamClientState.isDreaming()) {
+        if (DreamTransition.visualDreaming()) {
             cir.setReturnValue(0.0F);
         }
     }
@@ -50,7 +52,7 @@ public abstract class ClientLevelMixin {
      * cloud colour and the sky gradient.
      */
     public float getTimeOfDay(float partialTick) {
-        if (DreamClientState.isDreaming()) {
+        if (DreamTransition.visualDreaming()) {
             return dreamworld$DREAM_TIME_OF_DAY;
         }
         Level level = (Level) (Object) this;

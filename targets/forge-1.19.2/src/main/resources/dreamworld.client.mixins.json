@@ -5,6 +5,7 @@
   "refmap": "dreamworld.refmap.json",
   "mixins": [],
   "client": [
+    "PostChainAccessor",
     "ClientLevelMixin",
     "ClientLevelPatchMixin",
     "DreamBlockEntityPacketMixin",

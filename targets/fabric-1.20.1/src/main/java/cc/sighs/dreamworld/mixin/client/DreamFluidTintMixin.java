@@ -1,5 +1,7 @@
 package cc.sighs.dreamworld.mixin.client;
 
+import cc.sighs.dreamworld.client.DreamTransition;
+
 import cc.sighs.dreamworld.client.DreamBlockTint;
 import cc.sighs.dreamworld.client.DreamClientPatches;
 import cc.sighs.dreamworld.client.DreamClientState;
@@ -24,7 +26,7 @@ public abstract class DreamFluidTintMixin {
                             + "Lnet/minecraft/core/BlockPos;)I"))
     private int dreamworld$tintFluid(BlockAndTintGetter level, BlockPos pos) {
         int colour = BiomeColors.getAverageWaterColor(level, pos);
-        if (!DreamClientState.isDreaming() || DreamClientPatches.isIntruded(pos)) {
+        if (!DreamTransition.visualDreaming() || DreamClientPatches.isIntruded(pos)) {
             return colour;
         }
         return DreamBlockTint.tintFluid(colour);

@@ -2,7 +2,7 @@ package cc.sighs.dreamworld.mixin.client;
 
 import cc.sighs.dreamworld.client.DreamBlockTint;
 import cc.sighs.dreamworld.client.DreamClientPatches;
-import cc.sighs.dreamworld.client.DreamClientState;
+import cc.sighs.dreamworld.client.DreamTransition;
 import net.minecraft.client.renderer.block.LiquidBlockRenderer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.BlockAndTintGetter;
@@ -35,7 +35,7 @@ public abstract class DreamFluidTintMixin {
     private int dreamworld$tintFluid(IClientFluidTypeExtensions extensions, FluidState fluidState,
             BlockAndTintGetter level, BlockPos pos) {
         int colour = extensions.getTintColor(fluidState, level, pos);
-        if (!DreamClientState.isDreaming() || DreamClientPatches.isIntruded(pos)) {
+        if (!DreamTransition.visualDreaming() || DreamClientPatches.isIntruded(pos)) {
             return colour;
         }
         return DreamBlockTint.tintFluid(colour);

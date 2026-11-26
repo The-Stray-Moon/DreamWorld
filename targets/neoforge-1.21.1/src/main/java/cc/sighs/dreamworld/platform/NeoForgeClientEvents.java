@@ -7,8 +7,10 @@ import cc.sighs.dreamworld.client.DreamBoatControls;
 import cc.sighs.dreamworld.client.DreamBoatTrail;
 import cc.sighs.dreamworld.client.DreamChunkEvents;
 import cc.sighs.dreamworld.client.DreamEntityVisibility;
+import cc.sighs.dreamworld.client.DreamFilter;
 import cc.sighs.dreamworld.client.DreamHud;
 import cc.sighs.dreamworld.client.DreamTooltips;
+import cc.sighs.dreamworld.client.DreamTransitionSound;
 import cc.sighs.dreamworld.client.DreamVisuals;
 import cc.sighs.dreamworld.client.DreamWeather;
 import cc.sighs.dreamworld.client.entity.BlubModel;
@@ -58,7 +60,10 @@ public final class NeoForgeClientEvents {
     @SubscribeEvent
     public static void onRenderLevelStage(RenderLevelStageEvent event) {
         if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_LEVEL) {
-            DreamBlink.renderLevel(event.getPartialTick().getGameTimeDeltaPartialTick(false));
+            float partialTick = event.getPartialTick().getGameTimeDeltaPartialTick(false);
+            DreamFilter.prewarm();
+            DreamFilter.render(partialTick, event.getCamera());
+            DreamBlink.renderLevel(partialTick);
         } else if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) {
             DreamVisuals.render(event.getCamera());
         }
@@ -127,7 +132,10 @@ public final class NeoForgeClientEvents {
 
     @SubscribeEvent
     public static void onRegisterReloadListeners(RegisterClientReloadListenersEvent event) {
+        DreamFilter.install();
+        DreamTransitionSound.install();
         event.registerReloadListener(DreamBlink.reloadListener());
+        event.registerReloadListener(DreamFilter.reloadListener());
     }
 
     @SubscribeEvent

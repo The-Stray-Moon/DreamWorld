@@ -145,6 +145,12 @@ public final class DreamChunkEvents {
         if (!dreaming && level != null && ++sweepTicks % BLUB_SWEEP_INTERVAL == 0) {
             discardBlubs(level);
         }
+        // The filter sweep owns its own clock; without a level there is nothing to reveal.
+        if (level == null) {
+            DreamTransition.reset();
+        } else {
+            DreamTransition.tick();
+        }
     }
 
     /**

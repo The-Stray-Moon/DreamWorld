@@ -25,6 +25,8 @@ public final class DWClientPayloadHandler {
 
     public static void handleDreamState(DreamPackets.DreamState payload) {
         boolean previous = DreamClientState.isDreaming();
+        // Waking clears the palette flag inside setDreaming(false), so capture it first.
+        boolean previousPalette = DreamClientState.isPaletteSwapped();
         if (payload.dreaming()) {
             DreamClientState.setDreaming(true);
             DreamClientPatches.applyAll();
@@ -32,14 +34,18 @@ public final class DWClientPayloadHandler {
             DreamClientState.setDreaming(false);
             DreamClientPatches.restoreAll();
         }
-        // The dream tint is baked into block faces, so the chunk meshes must be rebuilt on
-        // every transition: pink going in, original colours coming out.
-        rebuildBlockMeshes();
-        // Both directions get the same blink; only a real change earns one, so the state the
-        // server re-sends on login does not blink the screen for nothing.
+        // The plane covers the layer swap and gates the baked palette; only a real change earns one,
+        // so the state the server re-sends on login does not run a transition for nothing.
         if (previous != payload.dreaming()) {
-            DreamBlink.trigger();
+            boolean coverPalette = payload.dreaming()
+                    ? DreamClientState.isPaletteSwapped() : previousPalette;
+            if (!DreamTransition.begin(payload.dreaming(), coverPalette)) {
+                DreamBlink.trigger();
+            }
         }
+        // Rebuilt after the transition chose the underlying layer: during the sweep the world is
+        // always reality and the plane paints the dream side.
+        rebuildBlockMeshes();
     }
 
     /** Valid only on the client thread; the target network adapter runs handlers there. */

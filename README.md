@@ -33,6 +33,14 @@
 .\gradlew.bat -PallTargets=true build   # 仅在同一个 Gradle JVM 能覆盖所有 target 时使用
 ```
 
+从根目录直接启动 1.20.1 Forge 客户端：
+
+```powershell
+.\gradlew.bat run1.20.1forge
+```
+
+该任务使用 `targets/forge-1.20.1` 自己的 wrapper 与工作目录，等价于进入该目录执行 `runClient`。
+
 `fabric-26.1` 与 `neoforge-26.1` 需要 JDK 25 和各自的 Gradle 版本，必须独立构建；1.21.1 系需要 JDK 21；1.20.1 及更早的 Forge/Fabric target 使用 JDK 17。
 
 ### Sodium 与移植版兼容
